@@ -12,7 +12,7 @@
 # permissions and tools/deploy.sh --host still updates the image's copy in place.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
-export ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$LOCALAPPDATA/Android/Sdk}}
+export ANDROID_HOME=$ANDROID_SDK
 [ -d "$ANDROID_HOME" ] || die "No Android SDK at $ANDROID_HOME (set ANDROID_HOME)."
 [ -f "$KEYS/platform.pk8" ] || die "No platform key in $KEYS: run tools/make-keys.sh once (or set R1OS_KEYS)."
 APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/lib/apksigner.jar 2>/dev/null | sort -V | tail -1)

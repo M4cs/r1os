@@ -8,8 +8,8 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 SRC="$ROOT/device/overlays/edges"
 OUT="$ROOT/out/edges"
-BT=$(ls -d "$LOCALAPPDATA/Android/Sdk/build-tools/"* | tail -1)
-PLATFORM=$(ls -d "$LOCALAPPDATA/Android/Sdk/platforms/android-"* | grep -E 'android-[0-9]+$' | sort -V | tail -1)
+BT=$(ls -d "$ANDROID_SDK/build-tools/"* | tail -1)
+PLATFORM=$(ls -d "$ANDROID_SDK/platforms/android-"* | grep -E 'android-[0-9]+$' | sort -V | tail -1)
 ID=dev.r1os.overlay.edges
 
 if [ "${1:-}" = off ]; then

@@ -9,7 +9,7 @@ source "$(dirname "$0")/lib.sh"
 need cargo
 
 API=30
-SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$LOCALAPPDATA/Android/Sdk}}
+SDK=$ANDROID_SDK
 if [ -z "${ANDROID_NDK_HOME:-}" ]; then
   ANDROID_NDK_HOME=$(find "$SDK/ndk" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -1)
 fi

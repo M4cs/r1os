@@ -4,8 +4,8 @@
 //! - **What it takes** ([Inputs]): paths, never fixed places. r1d built for the R1, the shell's `dist/`, the
 //!   speech-to-text libraries and model, System One's and the Translator's models if chosen, and the agent box's Alpine
 //!   minirootfs (with Codex, its code-mode host and a static BusyBox when given). Today they're in `out/`, `shell/dist`
-//!   and `firmware/agent-box` ([Inputs::from_checkout]); later a release brings them (T-166), its manifest checking each
-//!   one's SHA-256 as it downloads. [Setup::new] checks each is what it says (r1d an arm64 program, the model folders
+//!   and `firmware/agent-box` ([Inputs::from_checkout]) of a checkout, or of a release's setup files
+//!   (`tools/pack-setup.sh`), which keep the same layout. Later the companion may download them itself (T-166). [Setup::new] checks each is what it says (r1d an arm64 program, the model folders
 //!   complete) and reads every file's size and SHA-256.
 //! - **What's there** ([status], which only reads): r1os's image, `/data`'s filesystem against its partition, what
 //!   restarts r1d, every file r1os keeps in `/data/r1os` by SHA-256 (the Translator's 2.2 GB by size), whether r1d runs
@@ -304,9 +304,10 @@ pub struct BoxInputs {
 }
 
 impl Inputs {
-    /// Where a checkout has them, after `tools/build-r1d.sh`, `pnpm --dir shell build`, `tools/fetch-speech.sh`,
+    /// Where a checkout has them, after `tools/build-r1d.sh`, `bun run --cwd shell build`, `tools/fetch-speech.sh`,
     /// `tools/fetch-models.sh` (each model folder only if it's there, as `deploy.sh` takes them) and `agent-box.sh`'s
-    /// downloads in `firmware/agent-box` (the newest Alpine and Codex there). Reads nothing but folder listings;
+    /// downloads in `firmware/agent-box` (the newest Alpine and Codex there). A release's setup files
+    /// (`tools/pack-setup.sh`) keep the same layout, so this reads them too. Reads nothing but folder listings;
     /// [Setup::new] says what's missing.
     pub fn from_checkout(root: &Path) -> Inputs {
         let out = root.join("out");
@@ -385,8 +386,8 @@ impl Setup {
         let i = &inputs;
         arm64_program(&i.r1d).context("r1d (build it with tools/build-r1d.sh)")?;
         let r1d = Local { rel: "r1d".into(), ..local(&i.r1d, true)? };
-        let shell = tree(&i.shell, true, false).context("the shell (build it with `pnpm --dir shell build`)")?;
-        need(&shell, &["index.html"]).context("the shell (build it with `pnpm --dir shell build`)")?;
+        let shell = tree(&i.shell, true, false).context("the shell (build it with `bun run --cwd shell build`)")?;
+        need(&shell, &["index.html"]).context("the shell (build it with `bun run --cwd shell build`)")?;
         let libs = tree(&i.speech_libs, true, true).context("speech-to-text's libraries (tools/fetch-speech.sh)")?;
         need(&libs, &["libsherpa-onnx-c-api.so", "libonnxruntime.so"]).context("speech-to-text's libraries (tools/fetch-speech.sh)")?;
         let stt = tree(&i.speech_model, true, true).context("the speech-to-text model (tools/fetch-speech.sh)")?;

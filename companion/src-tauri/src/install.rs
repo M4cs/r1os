@@ -690,15 +690,21 @@ pub async fn flash_run(app: AppHandle, flash: State<'_, Flash>, typed: String) -
 
 // ---- the first setup (T-170, T-171): r1d, the shell, speech, the models and the agent box, over adb ----------------
 
-/// Where the setup remembers the r1os checkout its files come from.
+/// Where the setup remembers the folder its files come from: an r1os checkout, or setup files from a release.
 fn setup_file() -> PathBuf {
     dir().join("setup.json")
 }
 
-/// The r1os checkout picked last, if one was (there are no releases yet: T-166).
+/// The folder picked last, if one was.
 fn setup_from() -> Option<PathBuf> {
     let v: Value = serde_json::from_slice(&std::fs::read(setup_file()).ok()?).ok()?;
     v["checkout"].as_str().map(PathBuf::from)
+}
+
+/// Setup files as `tools/pack-setup.sh` packs them for a release (a checkout's layout, with this file at the top), or
+/// an r1os checkout: `Inputs::from_checkout` reads both.
+fn is_setup_folder(root: &Path) -> bool {
+    root.join("r1os-setup.json").is_file() || root.join("crates").join("r1d").is_dir()
 }
 
 /// Each input a checkout has for the setup, for the screen: which, where under [root], whether it's there, and
@@ -723,18 +729,18 @@ fn inputs_json(root: &Path, i: &Inputs) -> Vec<Value> {
     ]
 }
 
-/// Where the first setup's files come from: [from], an r1os checkout picked on this computer, remembered for next
-/// time; with none, the one picked before. Reads only this computer, every file checked and hashed as the setup will
-/// take it: `{from, found, error, ready}`, each input and whether it's there, and what `Setup::new` found wrong, in
-/// words. `from` is `null` until a checkout is picked.
+/// Where the first setup's files come from: [from], r1os's setup files or a checkout picked on this computer, remembered
+/// for next time; with none, the one picked before. Reads only this computer, every file checked and hashed as the
+/// setup will take it: `{from, found, error, ready}`, each input and whether it's there, and what `Setup::new` found wrong, in
+/// words. `from` is `null` until a folder is picked.
 #[tauri::command]
 pub async fn setup_inputs(from: Option<String>) -> Result<Value, String> {
     blocking(move || {
         let root = match from {
             Some(f) => {
                 let root = PathBuf::from(f);
-                if !root.join("crates").join("r1d").is_dir() {
-                    anyhow::bail!("{} isn't an r1os checkout: it has no crates\\r1d", root.display());
+                if !is_setup_folder(&root) {
+                    anyhow::bail!("{} isn't r1os's setup files (unzip r1os-setup-<version>.zip from a release) or an r1os checkout", root.display());
                 }
                 std::fs::create_dir_all(dir())?;
                 std::fs::write(setup_file(), serde_json::to_vec_pretty(&json!({ "checkout": root }))?)?;
@@ -875,7 +881,7 @@ fn plan_for(checked: &Setup, status: &Status) -> anyhow::Result<(setup::Plan, In
 pub async fn setup_plan(kept: State<'_, FirstSetup>) -> Result<Value, String> {
     *kept.kept() = None;
     let planned = blocking(|| {
-        let root = setup_from().ok_or_else(|| anyhow::anyhow!("choose your r1os checkout first"))?;
+        let root = setup_from().ok_or_else(|| anyhow::anyhow!("choose r1os's setup files first"))?;
         let checked = Setup::new(Inputs::from_checkout(&root))?;
         let (r1, why, status) = {
             let _usb = usb();

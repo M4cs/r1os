@@ -41,7 +41,7 @@ How work is planned and recorded in r1os's docs vault, how commits are written, 
 - `tools/build-image.sh` in Linux (WSL works), as root: stages `init sync patch layer build export`, and `layer policy` for the SELinux policy alone (~7 min). `export` refuses an image whose `framework-res.apk` or host isn't signed with r1os's platform key. Before an image build: `tools/build-host.sh`, `tools/fetch-aurora.sh`, `tools/build-bootlog.sh`, and `tools/r1h bootanim default` if an R1 runs r1os (the animated boot animation into `out/bootanim`; without it the image gets a still, `device/aosp/bootanimation-still.png`, so a first build needs no R1). Flashing is a device write: ask.
 
 **Companion**
-- `bun run --cwd companion tauri build --no-bundle` → `target/release/r1os-companion.exe`; window only, demo R1: `bun run --cwd companion dev` (:1420); link test: `cargo run -p r1-link --bin r1-link-pc -- pair`.
+- `bun run --cwd companion tauri build --no-bundle` → `target/release/r1os-companion.exe` (without `--no-bundle`, the NSIS installer); a release is the tag `companion-v<tauri.conf.json's version>`, which `.github/workflows/companion.yml` turns into a draft release with the installer and `tools/pack-setup.sh`'s setup files (attach the system image before publishing); window only, demo R1: `bun run --cwd companion dev` (:1420); link test: `cargo run -p r1-link --bin r1-link-pc -- pair`.
 
 **Website and this skill**
 - `bun run --cwd web typecheck`, `bun run --cwd web build` → `web/dist`; `bun run --cwd web dev` (:5180); hosted on Railway (`railway.json` builds `web/Dockerfile` from the repo's root: Bun, then `bun web/serve.ts`). The docs pages are `web/src/docs/content/*.md`; this skill is `web/public/skills/r1os/`.
