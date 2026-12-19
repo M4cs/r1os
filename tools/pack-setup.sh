@@ -40,9 +40,9 @@ fetch() { # <url> <file> <sha256>
 digest() { gh api "repos/$1/releases/tags/$2" --jq ".assets[] | select(.name==\"$3\") | .digest" | sed 's/^sha256://'; }
 
 say "Speech-to-text"
-"$ROOT/tools/fetch-speech.sh"
+bash "$ROOT/tools/fetch-speech.sh"
 say "r1d for the R1"
-"$ROOT/tools/build-r1d.sh"
+bash "$ROOT/tools/build-r1d.sh"
 say "The shell"
 (cd "$ROOT" && bun run --cwd shell build)
 

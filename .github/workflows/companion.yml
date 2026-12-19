@@ -93,7 +93,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # The runner's newest NDK (build-r1d.sh links with its clang for API 30).
       - run: echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
-      - run: tools/pack-setup.sh "${{ needs.version.outputs.version }}"
+      - run: bash tools/pack-setup.sh "${{ needs.version.outputs.version }}"
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
