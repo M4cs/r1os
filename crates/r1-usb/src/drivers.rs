@@ -85,6 +85,10 @@ impl Mtk {
     pub const EXE: &'static str = "MediaTek_Preloader_USB_VCOM_drivers.exe";
     /// The INFs it puts in the driver store, by their original names.
     pub const INFS: &'static [&'static str] = &["cdc-acm.inf", "usb2ser_win764.inf"];
+    /// The one that binds the preloader's serial port (`0E8D:2000`, "MediaTek PreLoader USB VCOM (Android)"), and
+    /// the only one the backup and the fastboot entry need. Windows 11 with Memory Integrity on refuses the 2014-era
+    /// `usb2ser_win764.inf` silently while the port works (issue #6), so it isn't required.
+    pub const PORT_INF: &'static str = "cdc-acm.inf";
 }
 
 /// Fetches Rabbit's MediaTek installer into [dir], checked against its pin, and returns the installer's path.
@@ -114,7 +118,7 @@ pub struct Extras<'a> {
 pub struct Status {
     /// The R1's own (this module's INF).
     pub r1: bool,
-    /// MediaTek's preloader serial port.
+    /// MediaTek's preloader serial port: its INF ([`Mtk::PORT_INF`]) in the store.
     pub mtk: bool,
 }
 
@@ -125,7 +129,7 @@ pub fn status() -> Result<Status> {
 
 fn status_of(store: &str) -> Status {
     let names: Vec<String> = store.lines().filter_map(|l| l.split_once(':').map(|(_, v)| v.trim().to_ascii_lowercase())).collect();
-    Status { r1: names.iter().any(|n| n == INF_NAME), mtk: Mtk::INFS.iter().all(|i| names.iter().any(|n| n == i)) }
+    Status { r1: names.iter().any(|n| n == INF_NAME), mtk: names.iter().any(|n| n == Mtk::PORT_INF) }
 }
 
 /// The elevated install, as a PowerShell script: Rabbit's installer and UsbDk's (if given), then the R1's INF
@@ -319,7 +323,9 @@ mod tests {
                      Published Name:     oem62.inf\nOriginal Name:      usb2ser_win764.inf\n\n\
                      Published Name:     oem200.inf\nOriginal Name:      r1os_r1_usb.inf\n";
         assert_eq!(status_of(store), Status { r1: true, mtk: true });
-        assert_eq!(status_of("Original Name: cdc-acm.inf\n"), Status { r1: false, mtk: false });
+        // The port's INF alone will do: Windows 11 may refuse usb2ser_win764.inf while the port works (issue #6).
+        assert_eq!(status_of("Original Name: cdc-acm.inf\n"), Status { r1: false, mtk: true });
+        assert_eq!(status_of("Original Name: usb2ser_win764.inf\n"), Status { r1: false, mtk: false });
         // A translated label still has the names after its colon.
         assert_eq!(status_of("Ursprünglicher Name:  r1os_r1_usb.inf\n"), Status { r1: true, mtk: false });
     }

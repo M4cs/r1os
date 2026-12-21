@@ -50,7 +50,18 @@ fn parse_status(text: &str) -> Status {
     Status { enabled, ip: ssid.as_ref().and(ip), ssid, rssi }
 }
 
+/// Turns Wi-Fi on if it's off. A freshly flashed R1 starts with it off (`wifi_on` 0, no `wlan0`), so onboarding's
+/// network list stayed on "looking for networks" (issue #1). Only asking for networks or joining one turns it on.
+async fn ensure_enabled() -> anyhow::Result<()> {
+    if !status().await?.enabled {
+        tracing::info!("turning Wi-Fi on");
+        cmd(&["set-wifi-enabled", "enabled"]).await?;
+    }
+    Ok(())
+}
+
 pub async fn scan() -> anyhow::Result<()> {
+    ensure_enabled().await?;
     cmd(&["start-scan"]).await.map(|_| ())
 }
 
@@ -107,6 +118,7 @@ fn parse_scan(text: &str) -> Vec<Network> {
 pub async fn connect(ssid: &str, security: &str, password: Option<&str>) -> anyhow::Result<()> {
     anyhow::ensure!(!ssid.is_empty() && ssid.len() <= 32, "bad network name");
     anyhow::ensure!(["open", "owe", "wpa2", "wpa3", "wep"].contains(&security), "bad security type");
+    ensure_enabled().await?;
     let mut args = vec!["connect-network", ssid, security];
     if let Some(p) = password.filter(|p| !p.is_empty()) {
         args.push(p);

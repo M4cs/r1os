@@ -23,7 +23,7 @@ pub fn roaming_app_data() -> PathBuf {
     if let Some(p) = known(&windows_sys::Win32::UI::Shell::FOLDERID_RoamingAppData) {
         return p;
     }
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| home().join("AppData").join("Roaming"))
+    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| other_os("XDG_CONFIG_HOME", ".config", "Roaming"))
 }
 
 /// The user's local application data (`AppData\Local`).
@@ -32,7 +32,16 @@ pub fn local_app_data() -> PathBuf {
     if let Some(p) = known(&windows_sys::Win32::UI::Shell::FOLDERID_LocalAppData) {
         return p;
     }
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home().join("AppData").join("Local"))
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| other_os("XDG_DATA_HOME", ".local/share", "Local"))
+}
+
+/// Off Windows (with no `APPDATA`/`LOCALAPPDATA` set), the XDG folder [xdg] names, else [fallback] in the home folder
+/// (issue #1: `~/AppData/Local` on Linux). On Windows, `AppData\<windows>`.
+fn other_os(xdg: &str, fallback: &str, windows: &str) -> PathBuf {
+    if cfg!(windows) {
+        return home().join("AppData").join(windows);
+    }
+    std::env::var_os(xdg).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback))
 }
 
 /// The user's Documents, wherever Windows keeps it.

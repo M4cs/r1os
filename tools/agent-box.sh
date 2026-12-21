@@ -62,8 +62,15 @@ case "$cmd" in
     # Magisk's; r1os's own image (device/aosp) has no Magisk, so ship the same static build from the
     # Magisk APK in firmware/ to /data/r1os/bin/busybox.
     if ! root_sh '[ -x /data/adb/magisk/busybox ] && echo yes' | grep -q yes; then
-      APK=$(ls -t "$ROOT"/firmware/Magisk-*.apk 2>/dev/null | head -1)
-      [ -n "$APK" ] || die "No Magisk BusyBox on the R1 and no firmware/Magisk-*.apk to take one from."
+      APK=$(ls -t "$ROOT"/firmware/Magisk-*.apk 2>/dev/null | head -1 || true)
+      if [ -z "$APK" ]; then
+        # None downloaded yet: Magisk's latest release, checked against GitHub's published digest.
+        MAGISK_TAG=$(gh api repos/topjohnwu/Magisk/releases/latest --jq .tag_name)
+        MAGISK_SHA=$(gh api "repos/topjohnwu/Magisk/releases/tags/$MAGISK_TAG" --jq ".assets[] | select(.name==\"Magisk-$MAGISK_TAG.apk\") | .digest" | sed 's/^sha256://')
+        [ -n "$MAGISK_SHA" ] || die "No Magisk BusyBox on the R1, no firmware/Magisk-*.apk, and no Magisk-$MAGISK_TAG.apk to download."
+        APK="$FIRMWARE/Magisk-$MAGISK_TAG.apk"
+        fetch "https://github.com/topjohnwu/Magisk/releases/download/$MAGISK_TAG/Magisk-$MAGISK_TAG.apk" "$APK" "$MAGISK_SHA"
+      fi
       unzip -p "$APK" lib/arm64-v8a/libbusybox.so > "$CACHE/busybox-arm64"
       adb push "$CACHE/busybox-arm64" /data/local/tmp/busybox >/dev/null
       root_sh 'mv -f /data/local/tmp/busybox /data/r1os/bin/busybox && chmod 700 /data/r1os/bin/busybox && /data/r1os/bin/busybox | head -1'
