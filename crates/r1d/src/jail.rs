@@ -104,6 +104,14 @@ impl Jail {
             if !p.exists() {
                 std::fs::create_dir_all(&p)?;
                 restrict(&p, Some(AGENT_UID))?;
+            } else if !owned_by(&p, AGENT_UID) {
+                // Made by r1d as root before the box was there (an agent set up, or a photo sent to it, before
+                // the first setup built the box: issue #7), so root-owned 0700 under the image's umask. The
+                // agent couldn't enter its own /work (EACCES on its session's system.md). Everything in it is
+                // the agent's, so hand all of it over, once.
+                give_tree(&p, AGENT_UID)?;
+                restrict(&p, Some(AGENT_UID))?;
+                tracing::info!(path = %p.display(), "handed a root-owned agent directory to the agent user");
             }
         }
         for (_, in_home) in PER_AGENT_HOME {
@@ -213,6 +221,36 @@ fn restrict(path: &Path, uid: Option<u32>) -> anyhow::Result<()> {
 
 #[cfg(not(unix))]
 fn restrict(_path: &Path, _uid: Option<u32>) -> anyhow::Result<()> {
+    Ok(())
+}
+
+/// Whether [path] belongs to [uid].
+#[cfg(unix)]
+fn owned_by(path: &Path, uid: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.uid() == uid)
+}
+
+#[cfg(not(unix))]
+fn owned_by(_path: &Path, _uid: u32) -> bool {
+    true
+}
+
+/// Gives everything under [path] to [uid] (its group too), without following symlinks.
+#[cfg(unix)]
+fn give_tree(path: &Path, uid: u32) -> anyhow::Result<()> {
+    let mut stack = vec![path.to_path_buf()];
+    while let Some(p) = stack.pop() {
+        std::os::unix::fs::lchown(&p, Some(uid), Some(uid))?;
+        if std::fs::symlink_metadata(&p)?.is_dir() {
+            stack.extend(std::fs::read_dir(&p)?.flatten().map(|e| e.path()));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn give_tree(_path: &Path, _uid: u32) -> anyhow::Result<()> {
     Ok(())
 }
 
@@ -481,5 +519,31 @@ mod imp {
             assert_eq!(f.len(), 4 + 2 * super::DENIED.len() + 1);
             assert!(f.len() < 256);
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::MetadataExt;
+
+    /// `give_tree` reaches everything under a directory and leaves a symlink's target alone. (Giving files away
+    /// needs root, so this gives them to their own owner.)
+    #[test]
+    fn give_tree_walks_without_following_links() {
+        let root = std::env::temp_dir().join(format!("r1d-give-tree-{}", std::process::id()));
+        let outside = root.with_extension("outside");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("work/files/.photos")).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(root.join("work/files/.photos/a.jpg"), b"x").unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("work/out")).unwrap();
+        let me = std::fs::metadata(&root).unwrap().uid();
+        give_tree(&root.join("work"), me).unwrap();
+        assert!(owned_by(&root.join("work/files/.photos/a.jpg"), me));
+        assert!(owned_by(&root.join("work/out"), me));
+        assert!(!owned_by(&root.join("nothing-here"), me));
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&outside).unwrap();
     }
 }

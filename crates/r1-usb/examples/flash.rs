@@ -26,7 +26,12 @@ fn r1_dir(id: &str) -> PathBuf {
 /// `super`'s head and `para` as `read-r1` kept them for this R1.
 fn read_back(fb: &Fastboot) -> anyhow::Result<(Vec<u8>, Vec<u8>)> {
     let dir = r1_dir(&fb.id());
-    let head = std::fs::read(dir.join("super-head.bin")).map_err(|_| anyhow::anyhow!("nothing read from this R1 yet: boot it and run `read-r1` first"))?;
+    let head = std::fs::read(dir.join("super-head.bin")).map_err(|_| {
+        anyhow::anyhow!(
+            "nothing read from this R1 yet: boot it and run `read-r1` first (on a stock R1 without root, read super's first MiB and para with mtkclient into {} as super-head.bin and para.bin)",
+            dir.display()
+        )
+    })?;
     Ok((head, std::fs::read(dir.join("para.bin"))?))
 }
 
