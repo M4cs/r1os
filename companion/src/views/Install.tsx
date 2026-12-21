@@ -31,7 +31,7 @@ import {
   inTauri,
   install,
   openUrl,
-  pickCheckout,
+  pickSetupFiles,
   pickFolder,
   pickSystemImage,
   reveal,
@@ -1167,7 +1167,7 @@ function FlashStep({ r1, known, backupOk, system, onSystem, log, again, onFlashe
           </div>
         )}
       </Item>
-      <Item label="r1os's system image" sub={name ? `${name}: a system image picked on this computer; every check still applies` : "r1os's releases come later: for now, a system image you built or were given"}>
+      <Item label="r1os's system image" sub={name ? `${name}: a system image picked on this computer; every check still applies` : "r1os's system image (r1os-<version>-system.img) from a release, or one you built"}>
         <button className="btn small" disabled={!!building || !!running} onClick={() => void pick()}>
           <Icon name="file-arrow-down" weight="bold" size={14} /> {name ? "another…" : "choose…"}
         </button>
@@ -1446,7 +1446,7 @@ function SetupStep({ r1, known, flashed, setUp, log, onSetUp }: {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = async () => {
-    const dir = await pickCheckout();
+    const dir = await pickSetupFiles();
     if (dir) {
       setPlan(null);
       tried.current = undefined;
@@ -1564,7 +1564,7 @@ function SetupStep({ r1, known, flashed, setUp, log, onSetUp }: {
             r1os's image has started, but /data is still nearly empty: r1os's core (r1d), its screens, speech-to-text and its models live there, beside the agent box where claude and codex run. this computer puts them on over usb: /data grown to its full size first (online; nothing is erased), each file checked by its sha-256, r1d started, then the agent box built on the r1. only what isn't there yet is done, so it's safe to run again.
           </p>
           <p className="muted small">
-            it writes to the r1 but erases nothing, so there's no word to type: the plan is read from the r1 and shown first, and it starts when you click set up. r1os's releases come later: for now, its files come from your r1os checkout.
+            it writes to the r1 but erases nothing, so there's no word to type: the plan is read from the r1 and shown first, and it starts when you click set up. its files come from r1os's setup files: download r1os-setup from r1os's releases and unzip it (or use an r1os checkout with everything built).
           </p>
         </>
       }
@@ -1577,7 +1577,7 @@ function SetupStep({ r1, known, flashed, setUp, log, onSetUp }: {
         </ol>
       }
       wrong={[
-        "a file is missing on this computer: build it in your checkout as it says (tools/build-r1d.sh, pnpm --dir shell build, tools/fetch-speech.sh), then check again.",
+        "a file is missing on this computer: unzip the whole r1os-setup zip again and pick that folder (in a checkout, build it as it says: tools/build-r1d.sh, bun run --cwd shell build, tools/fetch-speech.sh), then check again.",
         "the r1 doesn't show up after the flash: give its first start a few minutes, and allow usb debugging if it asks. if it never starts, rabbit's restore (the flash step) puts its os back.",
         "it says the r1 changed since the plan: something on it changed in between. read it again for a new plan.",
         "r1d doesn't come back: its log is /data/r1os/log/r1d.log on the r1. save this log and ask for help.",
@@ -1588,7 +1588,7 @@ function SetupStep({ r1, known, flashed, setUp, log, onSetUp }: {
       <Section title="what it puts on" />
       <Item
         label="r1os's files"
-        sub={inputs?.from ? `from ${inputs.from}${inputs.ready ? ": each one read and checked" : ""}` : "r1os's releases come later: for now, your r1os checkout, with r1d, the shell and the speech files built in it"}
+        sub={inputs?.from ? `from ${inputs.from}${inputs.ready ? ": each one read and checked" : ""}` : "r1os's setup files from a release, unzipped (or an r1os checkout with r1d, the shell and the speech files built in it)"}
       >
         <div className="row-buttons">
           {inputs?.from && <Found ok={checking ? null : inputs.ready} yes="here, checked" no="not all there" unknown="checking…" />}

@@ -275,10 +275,10 @@ export async function pickFolder(title = "a folder for your agent", demo = "C:\\
   return typeof picked === "string" ? picked : null;
 }
 
-/** Picks the r1os checkout the first setup's files come from (until r1os's releases bring them). */
-export async function pickCheckout(): Promise<string | null> {
-  if (!inTauri) return String.raw`C:\Users\you\r1os`;
-  return pickFolder("your r1os checkout");
+/** Picks the folder the first setup's files come from: r1os's setup files from a release, unzipped, or a checkout. */
+export async function pickSetupFiles(): Promise<string | null> {
+  if (!inTauri) return String.raw`C:\Users\you\Downloads\r1os-setup-0.1.0`;
+  return pickFolder("r1os's setup files (unzipped)");
 }
 
 /** Picks r1os's system image for the flash (a `.img`). */

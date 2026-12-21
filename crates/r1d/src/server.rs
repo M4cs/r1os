@@ -2305,10 +2305,9 @@ async fn media_file(State(hub): State<Shared>, Path(id): Path<String>, req: axum
         return error(StatusCode::NOT_FOUND, format!("no media `{id}`"));
     };
     let path = crate::media::file(&hub.cfg.data, &item);
-    match tower::ServiceExt::oneshot(ServeFile::new(path), req).await {
-        Ok(r) => r.into_response(),
-        Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
-    }
+    // ServeFile never fails (its error is Infallible): a missing file is its own 404.
+    let Ok(r) = tower::ServiceExt::oneshot(ServeFile::new(path), req).await;
+    r.into_response()
 }
 
 #[derive(Deserialize)]

@@ -11,6 +11,12 @@ order: 3
 
 **Status:** Windows today; macOS and Linux are planned. Code signing and automatic updates aren't done yet.
 
+## Getting it
+
+Download `r1os-companion-<version>-setup.exe` from r1os's [releases](https://github.com/M4cs/r1os/releases) and run it. It installs for your user only, so it needs no admin rights. It isn't code-signed yet, so Windows SmartScreen may warn about it: choose **More info**, then **Run anyway**. Each release lists every file's SHA-256 in `SHA256SUMS`.
+
+To build it yourself: `bun install`, then `bun run --cwd companion tauri build` (the installer lands in `target/release/bundle/nsis`).
+
 ## Pairing
 
 1. **On the computer,** the companion shows a one-time QR code, good for 5 minutes.
@@ -60,7 +66,7 @@ Each step says what it does, what to do with your hands, and what to do if it go
   - It won't run without a backup of that R1 that checks out, unless you type "I understand" on the backup step.
   - The first setup erases nothing. It shows its plan and starts when you click.
 - **Everything happens from the bootloader.** The flash writes `vbmeta`, then `super` with the R1's own vendor kept where it is, then wipes `userdata`. It never uses fastbootd.
-- **The first setup** puts on r1d, the shell, speech-to-text, the models and the agent box, from an r1os checkout you choose (releases come later).
+- **The first setup** puts on r1d, the shell, speech-to-text, the models and the agent box. Its files come from the release's `r1os-setup-<version>.zip`: unzip it and choose that folder. An r1os checkout with everything built works too.
   - It plans only what isn't there yet.
   - An R1 that isn't on Wi-Fi gets the rest now, and its agent box once it's online.
 

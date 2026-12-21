@@ -15,6 +15,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && { pwd -W 2>/dev/null || pwd; }
 OUT="$ROOT/out"
 FIRMWARE="$ROOT/firmware"
 BACKUPS="$ROOT/backups"
+# The Android SDK: ANDROID_HOME or ANDROID_SDK_ROOT, else where Android Studio puts it on this OS.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ANDROID_SDK=${LOCALAPPDATA:-$HOME/AppData/Local}/Android/Sdk ;;
+  Darwin) ANDROID_SDK=$HOME/Library/Android/sdk ;;
+  *) ANDROID_SDK=$HOME/Android/Sdk ;;
+esac
+ANDROID_SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$ANDROID_SDK}}
 # r1os's own signing keys (T-133): the image's platform, shared, media… keys and the host's. Never in
 # the repo: ~/.r1os/keys ($KEYS), made once by tools/make-keys.sh; R1OS_KEYS overrides it. Not
 # %APPDATA%: shells the Claude desktop app starts write AppData into its own package folder (MSIX),

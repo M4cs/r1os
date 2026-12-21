@@ -10,7 +10,7 @@ remember, run routines, use apps on the R1 for you, and build small apps for it 
 vendor stay as the hardware layer; r1os's own Android system image sits on top.
 
 > **Status:** early, and in daily use on its maintainer's R1. Installing it on another R1 still takes a developer
-> (build the image, flash it from the command line). A desktop companion that installs it for anyone is being built.
+> (build the image, flash it from the command line). A desktop companion that installs it for anyone is being built: its Windows installer is in [releases](https://github.com/M4cs/r1os/releases).
 > Not affiliated with Rabbit Inc., Anthropic or OpenAI.
 
 ## What it looks like

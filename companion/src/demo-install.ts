@@ -464,7 +464,7 @@ const COMMANDS: Record<string, (args: Record<string, unknown>, emit: Emit) => Pr
   },
   async setup_plan() {
     setup.plan = null;
-    if (!setup.from) fail("choose your r1os checkout first");
+    if (!setup.from) fail("choose r1os's setup files first");
     await sleep(900);
     const why = bootedWhy();
     if (!why && !r1.r1os) fail("this R1 has no root over adb: it needs r1os's image (adb root) or Magisk's su");
