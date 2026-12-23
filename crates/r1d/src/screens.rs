@@ -36,6 +36,7 @@ pub const SCREENS: &[Screen] = &[
     Screen { id: "clock", kind: "tool", names: &["clock", "the clock"], about: "a big clock" },
     Screen { id: "wifi", kind: "settings", names: &["wifi", "wi-fi", "wi fi", "wifi settings", "wi-fi settings", "the wifi"], about: "Settings › Wi-Fi" },
     Screen { id: "bluetooth", kind: "settings", names: &["bluetooth", "bluetooth settings"], about: "Settings › Bluetooth" },
+    Screen { id: "cast", kind: "settings", names: &["cast", "cast settings", "casting", "chromecast"], about: "Settings › Cast (Android apps' sound on a Chromecast, a Nest Hub or a speaker)" },
     Screen { id: "display", kind: "settings", names: &["display", "display settings", "sound settings", "display and sound", "brightness"], about: "Settings › Display & sound" },
     Screen { id: "look", kind: "settings", names: &["look", "the look", "look settings", "themes", "theme"], about: "Settings › Look" },
     Screen { id: "lock", kind: "settings", names: &["lock", "lock settings", "pin", "the pin"], about: "Settings › Lock (the PIN)" },
@@ -155,6 +156,7 @@ mod tests {
     fn screens_by_name() {
         assert_eq!(named("the Translator").map(|s| s.id), Some("translator"));
         assert_eq!(named("bluetooth settings").map(|s| s.id), Some("bluetooth"));
+        assert_eq!(named("chromecast").map(|s| s.id), Some("cast"));
         assert_eq!(named("Wi-Fi").map(|s| s.id), Some("wifi"));
         assert_eq!(named("my photos").map(|s| s.id), Some("photos"));
         assert_eq!(named("whats_up").map(|s| s.id), Some("whats_up"));

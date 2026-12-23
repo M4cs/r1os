@@ -34,6 +34,7 @@ The CLIs run with their own settings. Whatever they send by default (usage stati
 - **Mini-apps** reach only the web hosts they declare and you allow: https only, public addresses only, through r1d.
 - **Agents** browse, fetch and run commands with the network, as any app with internet access can. That includes your local network, so they can use your home's devices.
 - **Android apps:** Aurora Store browses Google Play's catalog with anonymous sessions from Aurora's own service. Google sees that anonymous account, the R1's IP address, and what you search for and download. Apps you install behave as they would on any Android phone.
+- **Casting:** Settings › Cast looks for Cast devices on your Wi-Fi while it's open. The one you pick gets the link, title and artwork of what an app plays, and fetches it itself. The connection is encrypted, but Cast devices sign their own certificates, so it doesn't prove which device answers.
 - **Android itself** keeps AOSP's connectivity checks and network time.
 - **Setting up the agent box** downloads Alpine's packages and Claude Code's installer, and the CLIs update themselves.
 - **The link to a computer** goes directly when it can, or through n0's relays when it can't: see [below](#who-can-reach-the-r1).

@@ -66,6 +66,7 @@ The R1 has no volume keys and no recovery menu. A bad write to the wrong partiti
 | Everything in Rust | `cargo test --workspace` · `cargo clippy --workspace --all-targets -- -D warnings` (as CI runs them; the companion's front end must be built first: `bun run --cwd companion build`). CI uses the newest stable Rust, whose clippy can flag what an older one passes: `rustup toolchain install stable` or `cargo +<version> clippy …` to match it |
 | Shell | `bun run --cwd shell build` · `bun run --cwd shell typecheck` · hot reload: `bun run --cwd shell dev` (proxies to r1d on :7171) |
 | Host app | `tools/build-host.sh` → `out/r1os-host.apk` (Gradle 9.4.1, AGP 9.2.1 built-in Kotlin), signed with r1os's platform key from `~/.r1os/keys` (made once by `tools/make-keys.sh`; the image uses the same keys, ADR-0062) |
+| Host app tests | `cd host && ./gradlew testDebugUnitTest` (Casting's protocol, against a pretend receiver; no R1 needed) |
 | Desktop simulator | `tools/sim.sh`, then open http://127.0.0.1:7171 (↑/↓ = wheel, Space = button) · drive it: `R1H_TARGET=sim tools/r1h …` |
 | Deploy to the R1 | `tools/deploy.sh [--host]`. It writes to the device: ask before the first deploy of a session. |
 | Apps | `tools/r1h apps` · `tools/r1h install fixtures/apps/water.enee.yaml` · `tools/r1h create "<brief>"` (builds in the agent box on the R1; costs a little on the signed-in subscription) · `tools/r1h export <id> [file] [--data]` (`--data`: with its data and settings, which `install` puts back) · `tools/r1h remove <id>` |

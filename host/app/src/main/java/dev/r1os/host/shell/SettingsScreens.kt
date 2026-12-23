@@ -45,6 +45,7 @@ private fun namedSettingsPage(shell: Shell, page: String): Screen? = when (page)
     // The wheel and the button, and turning it off (R7).
     "controls" -> ControlsScreen(shell)
     "bluetooth" -> BluetoothScreen(shell)
+    "cast" -> CastScreen(shell)
     // The apps your agents reach on your accounts (R8, ADR-0052).
     "connections" -> ConnectionsScreen(shell)
     "power" -> PowerScreen(shell)
