@@ -7,7 +7,7 @@ order: 1
 
 # Introduction
 
-r1os is an agent-first operating system. It covers most of the everyday things Rabbit's OS3 does, then goes further: your agents are the real Claude Code and Codex, on the device, with a full Android 15 device underneath. It runs on the Rabbit R1, and it's open source under the [MIT licence](/docs/develop#licence), [on GitHub](https://github.com/M4cs/r1os).
+r1os is an agent-first operating system for the Rabbit R1: an open-source custom OS, or custom ROM, that replaces rabbitOS. It covers most of the everyday things Rabbit's OS3 does, then goes further: your agents are the real Claude Code and Codex, on the device, with a full Android 15 device underneath. It runs on the Rabbit R1, and it's open source under the [MIT licence](/docs/develop#licence), [on GitHub](https://github.com/M4cs/r1os).
 
 > r1os is an independent project. It isn't made by, affiliated with or endorsed by Rabbit Inc., Anthropic, OpenAI or Google.
 
@@ -44,4 +44,4 @@ Quick while the screen is on, idle the moment it sleeps, and every change measur
 
 Rabbit's kernel (the only one with the wheel's driver), vendor and bootloader stay. Above them: r1os's own Android 15 image, `r1d` (a Rust daemon for the device, apps and agents), a native shell, and an Alpine box for the CLIs. See [How it's built](/docs/architecture).
 
-Next: [Install](/docs/start), then [Using r1os](/docs/using).
+Next: [Install](/docs/start), then [Using r1os](/docs/using). Questions about custom ROMs for the R1 are answered in [Rabbit R1 custom ROM](/docs/custom-rom).
