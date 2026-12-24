@@ -262,6 +262,28 @@ fn table(db: &AppDb, table: &str) -> Value {
 }
 
 #[test]
+fn a_revert_doesnt_fire_the_touch_trigger() {
+    let dir = temp_dir("revert-touch");
+    let Opened { db, .. } = open(&dir, &v1());
+    db.exec("INSERT INTO habits (name, updated_at) VALUES ('Read', '2000-01-01T00:00:00.000Z')", &Map::new()).unwrap();
+    let habits = table(&db, "habits");
+
+    // A rename (the touch trigger stamps it), then `updated_at` set back: the restored row's `updated_at` is the one it
+    // has now, which is when the touch trigger would fire on the revert's UPDATE. Without a pause it stamps the time
+    // of the revert. The same happens whenever a rename lands in the millisecond the row was written.
+    let mut run = db.record();
+    run.exec("UPDATE habits SET name = 'Reading' WHERE id = 1", &Map::new()).unwrap();
+    run.exec("UPDATE habits SET updated_at = '2000-01-01T00:00:00.000Z' WHERE id = 1", &Map::new()).unwrap();
+    let changes = run.finish();
+
+    db.revert(&changes).unwrap();
+    assert_eq!(table(&db, "habits"), habits, "the row as it was, `updated_at` too");
+    // Triggers are back on after it.
+    db.exec("UPDATE habits SET name = 'Again' WHERE id = 1", &Map::new()).unwrap();
+    assert_ne!(table(&db, "habits")[0]["updated_at"], "2000-01-01T00:00:00.000Z");
+}
+
+#[test]
 fn a_recorded_run_is_put_back() {
     let dir = temp_dir("revert");
     let Opened { db, .. } = open(&dir, &v1());
