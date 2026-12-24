@@ -37,7 +37,7 @@ An Android app can play on the Cast device picked in Settings › Cast, with no 
 | `dev.r1os.cast.STATUS` | `state`, `position` and `duration` (ms), `seq` | What the device is doing. It comes on changes only: count the position yourself in between |
 | `dev.r1os.cast.DISCONNECT` | none | Back to the R1. Stay paused where you were |
 
-`state` is `loading`, `playing`, `buffering`, `paused`, `ended`, `error`, or `stopped`: something else took the device, so send `LOAD` again to go on.
+`state` is `loading`, `playing`, `buffering`, `paused`, `ended`, `error`, or `stopped`: something else took the device, or it was paused for 10 minutes and r1os let it go. Send `LOAD` again to go on.
 
 **You send events** (`MediaSession.sendSessionEvent`), each with an int `seq` that goes up every time. Pass over a status whose `seq` is lower than your last one: it's from before you asked.
 

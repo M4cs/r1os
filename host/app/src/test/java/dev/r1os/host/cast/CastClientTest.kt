@@ -191,6 +191,53 @@ class CastClientTest {
     }
 
     @Test
+    fun `an item let go of while it loads is stopped once it has loaded`() {
+        playing()
+        on { load(item, 2) }
+        val load = expect("LOAD")
+        on { unload() }
+        media(load.id, "PLAYING", id = 2)
+        assertEquals(2, expect("STOP").second.getInt("mediaSessionId"))
+        quiet()
+    }
+
+    @Test
+    fun `an item let go of for another isn't stopped`() {
+        playing()
+        on { load(item, 2) }
+        val first = expect("LOAD")
+        on { unload(); load(item, 3) }
+        val second = expect("LOAD")
+        media(first.id, "PLAYING", id = 2)
+        quiet()
+        media(second.id, "PLAYING", id = 3)
+        told("playing 0 60000 3")
+        assertEquals(null, heard.poll(200, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
+    fun `can end what was playing after a lost connection`() {
+        start { rejoin("s", 1, 4) }
+        receiver(expect("GET_STATUS").id, "s")
+        told("volume 0.5")
+        told("opened")
+        on { unload() }
+        expect("CONNECT")
+        val status = expect("GET_STATUS")
+        assertEquals(1, expect("STOP").second.getInt("mediaSessionId"))
+        media(status.id, "PLAYING", 40.0)
+        quiet()
+    }
+
+    @Test
+    fun `a volume that isn't a number is passed over`() {
+        opened()
+        say("receiver-0", "receiver", JSONObject().put("type", "RECEIVER_STATUS").put("requestId", 0).put("status", JSONObject().put("volume", JSONObject().put("level", JSONObject.NULL))))
+        receiver(0)
+        told("volume 0.5")
+    }
+
+    @Test
     fun `answers pings, and hears the receiver hang up`() {
         opened()
         say("receiver-0", "tp.heartbeat", JSONObject().put("type", "PING"))

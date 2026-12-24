@@ -66,6 +66,8 @@ class CastClient(
     private var media: Int? = null
     private var loading: Pair<CastItem, Int>? = null
     private var loadRequest = -1
+    /** A load let go of before it was answered: its item is stopped once it has a number. */
+    private var unwanted = -1
     private var launchRequest = -1
     /** Commands given while the item loads: they go once it has. */
     private val later = ArrayList<() -> Unit>()
@@ -117,6 +119,8 @@ class CastClient(
         later.clear()
         loading = item to seq
         loadRequest = -1
+        // The new item takes the old one's place by itself.
+        unwanted = -1
         if (transport != null) sendLoad()
         else if (launchRequest < 0) launchRequest = request(RECEIVER, RECEIVER_NS, JSONObject().put("type", "LAUNCH").put("appId", APP))
     }
@@ -129,6 +133,7 @@ class CastClient(
     fun unload() {
         val m = media
         val t = transport
+        if (loadRequest >= 0) unwanted = loadRequest
         media = null
         loading = null
         loadRequest = -1
@@ -202,7 +207,7 @@ class CastClient(
         }
         if (type != "RECEIVER_STATUS") return
         val status = p.optJSONObject("status") ?: return
-        status.optJSONObject("volume")?.let { if (it.has("level")) on.volume(it.optDouble("level")) }
+        status.optJSONObject("volume")?.optDouble("level")?.let { if (it.isFinite()) on.volume(it) }
         val apps = status.optJSONArray("applications")
         val app = (0 until (apps?.length() ?: 0)).mapNotNull { apps?.optJSONObject(it) }.firstOrNull { it.optString("appId") == APP }
         if (!opened) {
@@ -245,6 +250,12 @@ class CastClient(
     private fun media(type: String, p: JSONObject) {
         val id = p.optInt("requestId")
         val seq = waiting.remove(id)
+        if (id != 0 && id == unwanted) {
+            unwanted = -1
+            val s = first(p)
+            if (type == "MEDIA_STATUS" && s != null) transport?.let { request(it, MEDIA, JSONObject().put("type", "STOP").put("mediaSessionId", s.optInt("mediaSessionId"))) }
+            return
+        }
         if (loading != null) {
             // Only the load's own answer counts: the rest is still about the item before.
             if (id == 0 || id != loadRequest) return
@@ -331,6 +342,7 @@ class CastClient(
         media = null
         loading = null
         loadRequest = -1
+        unwanted = -1
         later.clear()
     }
 

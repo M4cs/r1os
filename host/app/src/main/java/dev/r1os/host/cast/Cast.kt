@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  *
  * So the app stays in charge of its queue and its place, and the glance screen's controls work as ever. Main thread only.
  *
- * The connection is open only while something's on the device (and for [IDLE_MS] after). The CPU and Wi-Fi are held awake
+ * The connection is open only while something's on the device (and for [IDLE_MS] after, or [PAUSED_MS] paused). The CPU and Wi-Fi are held awake
  * only while it plays. The device picked is forgotten when the host restarts: nothing starts in the living room by surprise.
  */
 object Cast {
@@ -50,6 +50,8 @@ object Cast {
 
     private const val TAG = "r1os"
     private const val IDLE_MS = 30_000L
+    /** Paused this long, it's let go of: an open connection has a ping every 5 s. The app loads it again to go on. */
+    private const val PAUSED_MS = 10 * 60_000L
     /** An item that hasn't answered by then won't. */
     private const val LOAD_MS = 30_000L
     /** Between tries to get a lost connection back while something plays. */
@@ -112,6 +114,8 @@ object Cast {
     fun pick(d: CastDevice) {
         if (device?.id == d.id || !started) return
         stop()
+        // The same device again: what it's to play next takes the old item's place.
+        farewell?.takeIf { it.device.id == d.id }?.cancel()
         connecting = d
         open(d)
         changed()
@@ -119,6 +123,17 @@ object Cast {
 
     /** Back to the R1: the device stops, and the apps have their sound back, paused. */
     fun stop() {
+        val was = device
+        // The connection is down: the device plays on, and hears it once it can be reached.
+        val left = if (ready) null else again
+        end()
+        if (was != null && left != null) {
+            farewell?.cancel()
+            farewell = Farewell(was, left).also { it.go.run() }
+        }
+    }
+
+    private fun end() {
         val was = device
         client?.quit()
         hangUp()
@@ -133,9 +148,41 @@ object Cast {
     }
 
     private fun lost(why: String) {
-        stop()
+        end()
         problem = why
         changed()
+    }
+
+    private var farewell: Farewell? = null
+
+    /** Ends what a device was playing when its connection was lost, on a connection of its own, in as many tries as any. */
+    private class Farewell(val device: CastDevice, private val item: Pair<String, Int>) : CastClient.Listener {
+        private var client: CastClient? = null
+        private var tries = 0
+        val go = Runnable {
+            client = CastClient(device.address, device.port, { main.post(it) }, this).also {
+                it.rejoin(item.first, item.second, 0)
+                it.open()
+            }
+        }
+
+        override fun opened() {
+            client?.quit()
+            cancel()
+        }
+        override fun volume(level: Double) {}
+        override fun status(s: CastStatus) {}
+        override fun closed(why: String) {
+            client = null
+            if (tries < RETRY_MS.size) main.postDelayed(go, RETRY_MS[tries++]) else cancel()
+        }
+
+        fun cancel() {
+            main.removeCallbacks(go)
+            client?.close()
+            client = null
+            if (farewell === this) farewell = null
+        }
     }
 
     // ---- the connection --------------------------------------------------------------------------------
@@ -226,13 +273,25 @@ object Cast {
         }
     }
 
-    /** Nothing on the device: its app closes and the connection ends in a while (an episode's end is often another's start). */
+    /** Takes our item off the device: now, or first thing once a lost connection is back (it would be taken up again otherwise). */
+    private fun unload() {
+        pending.clear()
+        if (ready) client?.unload()
+        else if (client != null || main.hasCallbacks(retry)) pending += { it.unload() }
+    }
+
+    /**
+     * Nothing on the device, or it's paused: its app closes and the connection ends in a while (an episode's end is often
+     * another's start).
+     */
     private fun rest() {
         main.removeCallbacks(idle)
         if (!busy) main.postDelayed(idle, IDLE_MS)
+        else if (state == "paused") main.postDelayed(idle, PAUSED_MS)
     }
 
     private val idle = Runnable {
+        if (state == "paused") onStatus(CastStatus("stopped", 0, 0, ack))
         if (!busy && device != null) {
             hold(false)
             client?.quit()
@@ -259,7 +318,7 @@ object Cast {
 
     private val late = Runnable {
         if (state == "loading") {
-            client?.unload()
+            unload()
             onStatus(CastStatus("error", 0, 0, owner?.seq ?: ack))
         }
     }
@@ -321,9 +380,9 @@ object Cast {
 
     private fun leave() {
         owner = null
-        pending.clear()
-        client?.unload()
-        set("")
+        unload()
+        // Still to be said, once the connection's back: awake until then, or until [idle].
+        set(if (pending.isEmpty()) "" else "ended")
         rest()
     }
 
