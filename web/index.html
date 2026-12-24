@@ -5,9 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="An agent-first OS with Claude and Codex built in: talk to agents that build apps and use your Android apps for you, on a full Android 15 device." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>r1os</title>
+    <!-- Each page's title, description, social card and structured data: web/seo.ts writes them in at build time. -->
+    <!--seo-->
+    <title>r1os: custom OS and ROM for the Rabbit R1, open source</title>
+    <meta name="description" content="r1os is an open-source custom OS (custom ROM) for the Rabbit R1. It replaces rabbitOS with Android 15, Claude Code and Codex built in, agents that build apps, and your Android apps." />
+    <!--/seo-->
+    <style>
+      /* The page's words as the build wrote them (web/seo.ts), readable until the site draws itself over them. */
+      .prerender { max-width: 46rem; margin: 0 auto; padding: 5rem 1.25rem; font: 16px/1.6 system-ui, sans-serif; }
+      .prerender img { max-width: 100%; height: auto; }
+      .prerender pre { overflow-x: auto; }
+    </style>
     <script>
       // The look before the first paint (src/site/look.ts keeps it after): no flash of the wrong mode.
       try {
@@ -19,7 +28,7 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--prerender--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

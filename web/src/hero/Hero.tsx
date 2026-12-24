@@ -109,7 +109,7 @@ export function Hero() {
           <span className="sr">{SPOKEN}</span>
         </h1>
         <motion.p className="hero-lede" {...enter(DETENT_AT + 0.06)}>
-          r1os is an agent-first os for the rabbit r1: the real claude and codex built in, with a full android device underneath.
+          r1os is an open-source custom os for the rabbit r1, agent-first: the real claude and codex built in, with a full android 15 device underneath.
         </motion.p>
         <motion.div className="hero-ctas" {...enter(DETENT_AT + 0.12)}>
           <Link to="/docs/start" className="btn primary">

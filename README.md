@@ -1,6 +1,6 @@
 # r1os
 
-An agent-first OS for the Rabbit R1, open source under the MIT licence.
+An agent-first custom OS (a custom ROM) for the Rabbit R1, open source under the MIT licence. Site and docs: [r1os.maxbridgland.com](https://r1os.maxbridgland.com).
 
 ![r1os on an R1: the glance screen, turning through agents, designing one, a spoken question answered with a card, an app on the wheel and the built-in tools. Recorded on a real R1, then cut and sped up.](web/public/media/r1os-feature.gif)
 

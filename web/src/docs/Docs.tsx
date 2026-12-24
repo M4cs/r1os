@@ -6,6 +6,7 @@ import { LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { spring } from "../site/motion";
+import { docTitle, HOME_DESCRIPTION, HOME_TITLE } from "../site/seo";
 import { DOCS, GROUPS, docOf, type Doc } from "./content";
 import { Markdown } from "./Markdown";
 import { SkillFiles } from "./SkillFiles";
@@ -108,6 +109,11 @@ function Sidebar() {
   );
 }
 
+/** The page's description, which the prerendered HTML carries (web/seo.ts), kept with the page you're on. */
+function describe(text: string) {
+  document.querySelector('meta[name="description"]')?.setAttribute("content", text);
+}
+
 /** Pages and sections whose words match, best first: titles, then headings, then text. */
 function search(q: string): { to: string; title: string; where: string }[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -136,9 +142,11 @@ export function DocPage() {
     else if (nav !== "POP") window.scrollTo({ top: 0 });
   }, [loc.pathname, loc.hash, nav]);
   useEffect(() => {
-    document.title = doc ? `${doc.title} · r1os docs` : "r1os docs";
+    document.title = docTitle(!doc || doc.slug === "introduction" ? "Docs" : doc.title);
+    describe(doc?.description || HOME_DESCRIPTION);
     return () => {
-      document.title = "r1os";
+      document.title = HOME_TITLE;
+      describe(HOME_DESCRIPTION);
     };
   }, [doc]);
   if (!doc)
