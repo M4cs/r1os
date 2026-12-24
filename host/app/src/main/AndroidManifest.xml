@@ -165,6 +165,11 @@
             android:name=".PlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- A Cast device playing for an Android app (cast.Cast). -->
+        <service
+            android:name=".cast.CastService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <!--
           The app window's reader (AgentApps, ADR-0061): the screen of the app an agent drives, as text. On only while
           an app window is open (every app does accessibility work while one runs, ADR-0027); an accessibility tool, so

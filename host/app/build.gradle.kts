@@ -43,3 +43,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+// Tests only: the host itself has no dependencies. org.json is Android's own, which is a stub off a device.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
+}

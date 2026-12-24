@@ -74,6 +74,7 @@ object MediaSessions {
         controllers.forEach { runCatching { it.unregisterCallback(callback) } }
         controllers = list.filter { it.packageName != own }
         controllers.forEach { it.registerCallback(callback, main) }
+        dev.r1os.host.cast.Cast.follow(controllers)
         pick()
     }
 

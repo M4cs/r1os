@@ -23,6 +23,33 @@ Under r1os is a full Android 15 device. Install apps, use them with the wheel an
 
 Apps left in the background for 10 minutes close, unless they're playing.
 
+## Casting
+
+An Android app can play on the Cast device picked in Settings › Cast, with no Google services. It keeps its queue and its place; r1os holds the connection. They talk through the app's `MediaSession`, so there's no library to add.
+
+**Say you can:** put the boolean `dev.r1os.cast.SUPPORTED` in the session's extras (`setExtras`), and set the session active.
+
+**r1os sends commands** (`MediaSession.Callback.onCommand`):
+
+| Command | Arguments | What to do |
+|---|---|---|
+| `dev.r1os.cast.CONNECT` | `device` (its name) | Your sound goes there from now on. If you're playing, stop and send `LOAD` |
+| `dev.r1os.cast.STATUS` | `state`, `position` and `duration` (ms), `seq` | What the device is doing. It comes on changes only: count the position yourself in between |
+| `dev.r1os.cast.DISCONNECT` | none | Back to the R1. Stay paused where you were |
+
+`state` is `loading`, `playing`, `buffering`, `paused`, `ended`, `error`, or `stopped`: something else took the device, or it was paused for 10 minutes and r1os let it go. Send `LOAD` again to go on.
+
+**You send events** (`MediaSession.sendSessionEvent`), each with an int `seq` that goes up every time. Pass over a status whose `seq` is lower than your last one: it's from before you asked.
+
+| Event | Arguments |
+|---|---|
+| `dev.r1os.cast.LOAD` | `url` (http or https, reachable by the device), `type` (its MIME type), `title`, `subtitle`, `artwork` (a URL), `position` (ms), `play` |
+| `dev.r1os.cast.PLAY`, `dev.r1os.cast.PAUSE` | none |
+| `dev.r1os.cast.SEEK` | `position` (ms) |
+| `dev.r1os.cast.UNLOAD` | none: you're done with the device for now |
+
+Keep your session's playback state true to the device's, and the glance screen shows and controls it. r1os stays awake while the device plays; hold your own foreground service and wake lock if you've work to do then, as when you play on the R1.
+
 ## Agents in your apps
 
 The agent tries what needs no screen first: a connected app for the service, then an app link (a page in the app, or the media controls), then the app window.

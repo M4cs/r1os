@@ -65,6 +65,12 @@ Granting an app a permission, and an order, payment or message in an Android app
 
 Any text box, from a Wi-Fi password to an Android app's search, brings up r1os's keyboard with the device on its side. The wheel moves the cursor; hold the button to type what you say.
 
+## Casting
+
+Settings › Cast lists the Cast devices on your Wi-Fi: a Chromecast, a Nest Hub, a speaker. Click one, and what an Android app plays goes there. The device fetches it from the internet itself, so the R1 is only the remote: the app's own controls, the glance screen, and "pause" said out loud all work, and hold + turn sets the device's volume while something's on it. **this R1** brings the sound back, paused.
+
+Only apps that [support it](/docs/android#casting) can play there. Everything else stays on the R1. It forgets the device when it restarts.
+
 ## Dock mode
 
 Turn on dock mode (**docked mode** in Settings › Display & sound), and stand the device on its right side, wheel and button down. All of r1os turns landscape, and the glance screen becomes a bedside display: the clock, notifications, widgets, and up to four agents to tap for their chats.

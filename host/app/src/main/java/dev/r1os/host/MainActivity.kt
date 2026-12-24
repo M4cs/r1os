@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         Sounds.init(this)
         dev.r1os.host.ui.Haptics.init(this)
         Bluetooth.init(this)
+        dev.r1os.host.cast.Cast.init(this)
         DeviceSettings.init(this)
         // Android apps you've left alone close in the background (T-150).
         BackgroundApps.init(this)

@@ -754,11 +754,17 @@ class Shell(context: Context) : FrameLayout(context) {
 
     // ---- volume (ADR-0014, ADR-0022) ----------------------------------------------------------------
 
+    /** The Cast device's volume, while this press turns it: something plays there, so that's the one you hear. */
+    private var castVolume: Int? = null
+
     private fun startVolume() {
         volumeOn = true
         voice.hide()
+        val cast = dev.r1os.host.cast.Cast
+        castVolume = if (cast.busy) cast.volume else null
         val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-        volumeView.show(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), max)
+        val there = castVolume
+        if (there != null) volumeView.show(there, cast.VOLUME_MAX) else volumeView.show(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC), max)
         // The ticks that made it a volume change count: up is louder.
         stepVolume(-pressTicks)
         pressTicks = 0
@@ -767,6 +773,15 @@ class Shell(context: Context) : FrameLayout(context) {
     /** `steps` up (positive) or down; Android's media volume, without its own panel. */
     private fun stepVolume(steps: Int) {
         if (steps == 0) return
+        castVolume?.let { cur ->
+            val cast = dev.r1os.host.cast.Cast
+            val next = (cur + steps).coerceIn(0, cast.VOLUME_MAX)
+            castVolume = next
+            if (next != cur) cast.setVolume(next)
+            volumeView.set(next)
+            Sounds.play(if (next != cur) Sounds.S.TICK else Sounds.S.BUMP)
+            return
+        }
         val stream = android.media.AudioManager.STREAM_MUSIC
         val max = audio.getStreamMaxVolume(stream)
         val cur = audio.getStreamVolume(stream)
