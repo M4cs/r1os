@@ -1,6 +1,7 @@
 // Serves the built site (`web/dist`) where it's hosted: `bun web/serve.ts`, on $PORT (railway.json at the repo's root).
 // Files are served as they are. A path with no file and no extension gets index.html, since the site routes on the
-// client (`/docs/apps` has no file of its own); a missing file with an extension is a 404, not a page.
+// client; the build writes each address's page as `<address>/index.html`, and any other address gets index.html with a
+// 404. A missing file with an extension is a 404, not a page.
 import { stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 
@@ -44,10 +45,17 @@ const server = Bun.serve({
     if (await isFile(file)) {
       // Vite's hashed assets never change; everything else is checked again each time.
       const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-      return served(file, req.headers.get("range"), { ...always, "Cache-Control": cache });
+      // Markdown and text as UTF-8, which Bun doesn't say for them (the docs' .md copies, llms.txt).
+      const text = /\.(md|txt)$/.test(path) ? { "Content-Type": `${path.endsWith(".md") ? "text/markdown" : "text/plain"}; charset=utf-8` } : {};
+      return served(file, req.headers.get("range"), { ...always, "Cache-Control": cache, ...text });
     }
     if (extname(path)) return new Response("Not found", { status: 404, headers: always });
-    return new Response(Bun.file(index), { headers: { ...always, "Cache-Control": "no-cache", "Content-Type": "text/html; charset=utf-8" } });
+    // Each of the site's addresses has its page, prerendered with its own words and title (web/seo.ts). Any other
+    // address is the site's lost page, with a 404 so search engines don't keep it.
+    const html = { ...always, "Cache-Control": "no-cache", "Content-Type": "text/html; charset=utf-8" };
+    const page = join(file, "index.html");
+    if (await isFile(page)) return new Response(Bun.file(page), { headers: html });
+    return new Response(Bun.file(index), { status: 404, headers: html });
   },
 });
 
