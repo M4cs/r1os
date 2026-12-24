@@ -14,6 +14,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::MutexGuard;
 use std::sync::atomic::Ordering;
 
+use rusqlite::config::DbConfig;
 use rusqlite::Connection;
 use rusqlite::hooks::Action;
 use serde_json::{Map, Value};
@@ -89,11 +90,17 @@ impl AppDb {
         // The host's own statements: a transaction and a pragma, which app SQL may not use.
         guard.internal.store(true, Ordering::Relaxed);
         let result = conn.run(self.timeouts.step, |db| {
-            db.execute_batch("BEGIN IMMEDIATE; PRAGMA defer_foreign_keys = ON;")?;
-            let restored = restore(db, changes).and_then(|n| db.execute_batch("COMMIT").map(|()| n));
-            if restored.is_err() {
-                let _ = db.execute_batch("ROLLBACK");
-            }
+            // Triggers paused: every row they changed in the run was recorded and is put back as it was, and a touch
+            // trigger firing now would stamp the restored rows' `updated_at` with the time of the undo.
+            db.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, false)?;
+            let restored = db.execute_batch("BEGIN IMMEDIATE; PRAGMA defer_foreign_keys = ON;").and_then(|()| {
+                let restored = restore(db, changes).and_then(|n| db.execute_batch("COMMIT").map(|()| n));
+                if restored.is_err() {
+                    let _ = db.execute_batch("ROLLBACK");
+                }
+                restored
+            });
+            db.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_TRIGGER, true)?;
             restored
         });
         guard.internal.store(false, Ordering::Relaxed);
