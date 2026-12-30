@@ -1879,6 +1879,22 @@ object AgentApps {
         }
     }
 
+    /**
+     * A tick of the wheel for the R1's own screen, as the D-pad key Android would have had from the kernel: r1d keeps
+     * the wheel to itself while it's turned the other way round (its `grabbed` ticks), so apps turn that way too.
+     */
+    fun wheelKey(delta: Int) {
+        val code = if (delta < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
+        val t = SystemClock.uptimeMillis()
+        runCatching {
+            for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                val ev = KeyEvent(t, t, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+                setDisplay.invoke(ev, Display.DEFAULT_DISPLAY)
+                injectMethod.invoke(input, ev, 0)
+            }
+        }.onFailure { android.util.Log.w("r1os", "couldn't pass the wheel on to Android", it) }
+    }
+
     /** A key with modifiers held ([meta]: Ctrl+A selects all in a field). */
     private fun keyWith(code: Int, meta: Int) {
         val t = SystemClock.uptimeMillis()

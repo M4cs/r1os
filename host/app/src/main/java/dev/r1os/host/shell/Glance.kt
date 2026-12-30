@@ -38,7 +38,8 @@ import org.json.JSONObject
  *                to the middle, while home fades in around them. One spring follows the wheel, so a
  *                turn is one fluid motion: the first ticks resist (each moves it less), the third
  *                carries it the rest of the way. A stray tick only peeks; a pause or a turn down
- *                eases it back.
+ *                eases it back. With `natural_wake` (Settings › Controls) up and down swap here, so home
+ *                is below this as it is by touch, and turning back undoes it
  *   hold         talk to that agent
  *   double click home
  *   touch        the agent: a tap opens your chat with it (T-122), a stroke pets it (ADR-0043); a widget's
@@ -138,7 +139,7 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
 
     /**
      * Widgets (ADR-0042): apps' cards, filled in by r1d (crate::glance), one at a time between the time and the agent
-     * (Max, 2026-10-10: "One at a time"). Turning down shows the next, and round again after the last; while something
+     * (Max, 2026-10-10: "One at a time"). Turning (away from home) shows the next, and round again after the last; while something
      * plays, what's playing is the first page. Touching a card opens its app.
      */
     private var widgets: List<JSONObject> = emptyList()
@@ -475,7 +476,7 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
         }
     }
 
-    /** A turn down: the next page, round again after the last. The agent glances up at it. */
+    /** A turn away from home: the next page, round again after the last. The agent glances up at it. */
     private fun nextPage() {
         Sounds.play(Sounds.S.TICK)
         want = null
@@ -901,7 +902,7 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
     private var fallback: Agent = Agent.DEFAULT
     /** Leaving to read this reply: its chat opens on home. */
     private var leavingTo: Reply? = null
-    /** Ticks turned up, short of opening. */
+    /** Ticks turned toward home, short of opening. */
     var pull = 0
         private set
     /** Home is on screen: the morph finished. */
@@ -925,7 +926,7 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
     // ---- the PIN lock (ADR-0016) ----------------------------------------------------------------------
 
     /**
-     * Locked (r1d's word, set by the shell): the way home is the dial. Turning up, a double click, or a touch that would
+     * Locked (r1d's word, set by the shell): the way home is the dial. Turning toward home, a double click, or a touch that would
      * leave (a widget, the notifications) opens it; what the touch wanted happens once the code's right.
      */
     var locked = false
@@ -1300,8 +1301,8 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
 
     // ---- the morph to home --------------------------------------------------------------------------
 
-    /** One tick up: the spring's target moves on, less each tick; the third commits it home. */
-    fun pullUp() {
+    /** One tick toward home: the spring's target moves on, less each tick; the third commits it home. */
+    fun pullHome() {
         if (committed) return
         if (dropped) { dropAway(); return }
         if (locked) { openDial(); return }
@@ -1314,8 +1315,8 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
         postDelayed(relax, RELAX_MS)
     }
 
-    /** One tick down: back a step (at the start, a little nudge). */
-    fun pullDown() {
+    /** One tick the other way: back a step (at the start, the next page, or a little nudge). */
+    fun pullBack() {
         if (committed) return
         removeCallbacks(relax)
         if (pull == 0) { if (pages() > 1) nextPage() else nudge(); return }
@@ -1399,7 +1400,7 @@ class GlanceView(context: Context, private val home: HomeScreen) : FrameLayout(c
     /**
      * Pulled down over another screen (T-124, Max: "swiping down from the top of the screen to show the glance view at
      * any time … closer functionally to swiping down on an iOS device"): the same glance screen, sliding down with the
-     * finger. Leaving it (a swipe up, turning up, a double click, or a touch that opens something) slides it back up to
+     * finger. Leaving it (a swipe up, turning toward home, a double click, or a touch that opens something) slides it back up to
      * that screen, not home; what the touch opens goes on top of it.
      */
     var dropped = false

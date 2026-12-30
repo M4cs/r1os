@@ -30,6 +30,7 @@ The mechanics an agent needs before changing anything: layers, ports, the token,
 - Wheel and button come from evdev, not Android's input stack (Android swallows the waking press). Not grabbed, so the button still wakes the screen (keylayout `BUTTON_1 WAKE`).
 - One path: raw edges (evdev or `/harness/wheel|button`) → `gesture.rs` → stamped events (`seq`, `t_ms`, `source: hw|sim|api`) → `/ws` and a ring buffer. Simulated input exercises the real gesture logic.
 - Defaults: hold 350 ms, double 280 ms, wheel ticks within 120 ms of a button edge dropped as `wheel_suppressed` (mechanical ghost ticks, Q12). A triple press only exists with a shortcut set.
+- The glance screen's wheel: up opens home, down shows the next page; `natural_wake` (Settings › Controls, `PUT /api/device/change`) swaps them. The host routes it (`Shell.towardHome`), so check it before scripting `wheel N` from a wake.
 - Push-to-talk: capture starts on button down; `hold_start` → `voice: listening/partial`; release → 400 ms tail → 80 ms drain → `voice: final` (~0.7 s; shorter when you'd stopped talking). Hold + wheel: first tick forgiven, second cancels talk and becomes `volume {on}`. Only after onboarding; audio never leaves RAM; 60 s cap.
 - Harness endpoints (`--harness`): `/harness/state|events|wheel|button|tilt|rest|screenshot|jail|say|open|trigger|net|abilities|system1|summarize|tidy|translate|hear|tts|paradee|perf|browser|app_window|commit_card|dry_run|bootanim` ([api.md](api.md) has what each does).
 

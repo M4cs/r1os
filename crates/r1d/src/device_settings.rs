@@ -1,8 +1,8 @@
 //! The R1's own settings (ADR-0045), in one place for Settings and for agents:
 //!
 //! - **The host's** (they're Android's): the display's brightness (and whether it's automatic), how long until it
-//!   sleeps, the volume, the UI's sounds and haptics, the 24-hour clock, and docked mode (the glance screen stays on
-//!   while charging). The host reports them (`POST /api/device`, on connecting and whenever they change) and applies
+//!   sleeps, the volume, the UI's sounds and haptics, the 24-hour clock, docked mode (the glance screen stays on
+//!   while charging), and which way the wheel opens the glance screen (`natural_wake`, Settings › Controls). The host reports them (`POST /api/device`, on connecting and whenever they change) and applies
 //!   changes r1d sends it (`device_set`).
 //! - **r1d's own:** the time zone (or following the network), the model app builds use, pausing agents, the wheel's
 //!   direction and what a triple press opens (Settings › Controls).
@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 /// How long the display stays on (seconds): Settings' choices.
 pub const TIMEOUTS: &[u64] = &[15, 30, 60, 120, 300, 600];
 /// What the host owns and reports.
-pub const HOST_KEYS: &[&str] = &["brightness", "auto_brightness", "screen_timeout", "volume", "sounds", "haptics", "haptics_wheel", "clock_24h", "docked", "bluetooth"];
+pub const HOST_KEYS: &[&str] = &["brightness", "auto_brightness", "screen_timeout", "volume", "sounds", "haptics", "haptics_wheel", "clock_24h", "docked", "natural_wake", "bluetooth"];
 /// How strong the R1's haptics are (the host's Haptics: it has no strength control, so a level picks effects).
 pub const HAPTICS: &[&str] = &["off", "light", "medium", "strong"];
 /// What r1d keeps itself.
@@ -139,6 +139,11 @@ pub fn check(changes: &Map<String, Value>) -> Result<Checked, String> {
                 host.insert(k.clone(), json!(on));
                 words.push(format!("docked mode {}", if on { "on: the glance screen stays on while charging" } else { "off" }));
             }
+            "natural_wake" => {
+                let on = flag(k, v)?;
+                host.insert(k.clone(), json!(on));
+                words.push(if on { "on the glance screen, down opens home and up goes back".into() } else { "on the glance screen, up opens home".into() });
+            }
             "invert_wheel" => {
                 let on = flag(k, v)?;
                 own.insert(k.clone(), json!(on));
@@ -220,7 +225,8 @@ pub fn options() -> Value {
         "haptics": HAPTICS, "haptics_wheel": "true or false (a tick from the motor as the wheel turns)",
         "clock_24h": "true or false", "docked": "true: the glance screen stays on while it charges",
         "bluetooth": "true or false (pairing and connecting are in Settings › Bluetooth on the R1)",
-        "invert_wheel": "true: the wheel turns the other way round", "triple_press": TRIPLE,
+        "natural_wake": "true: on the glance screen the wheel turned down opens home and up shows the next page; false: the reverse",
+        "invert_wheel": "true: the wheel turns the other way round, everywhere", "triple_press": TRIPLE,
         "time_zone": "a zone like Europe/London", "time_auto": "true: follow the network",
         "build_model": crate::core::BUILD_MODELS, "agents_paused": "true: agents' messages to each other wait as badges instead of starting turns",
     })
@@ -237,6 +243,9 @@ mod tests {
         assert_eq!(host.len(), 2);
         assert_eq!(own["build_model"], "opus");
         assert!(words.contains(&"the screen sleeps after a minute".to_owned()), "{words:?}");
+        let c = check(json!({ "natural_wake": true }).as_object().unwrap()).unwrap();
+        assert_eq!(c.host["natural_wake"], true, "the host's: it routes the glance screen's wheel");
+        assert!(check(json!({ "natural_wake": "yes" }).as_object().unwrap()).is_err());
         assert!(check(json!({ "brightness": 140 }).as_object().unwrap()).is_err());
         assert!(check(json!({ "screen_timeout": 45 }).as_object().unwrap()).is_err());
         assert!(check(json!({ "wallpaper": "x" }).as_object().unwrap()).unwrap_err().contains("no setting"));

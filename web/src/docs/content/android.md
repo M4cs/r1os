@@ -19,7 +19,7 @@ Under r1os is a full Android 15 device. Install apps, use them with the wheel an
 
 - **The launcher** lists them under Android apps, with **Get apps** for Aurora. A long press pins one to home.
 - **Notifications** show on the glance screen. Agents can read, open and dismiss them, and reply when you ask.
-- **The wheel** moves like a d-pad and a click selects. **Hold** talks to your agent over any app; **double click** goes back to r1os.
+- **The wheel** moves like a d-pad and a click selects. **Turn the wheel the other way** in Settings › Controls turns it round here too. **Hold** talks to your agent over any app; **double click** goes back to r1os.
 
 Apps left in the background for 10 minutes close, unless they're playing.
 

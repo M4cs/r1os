@@ -455,7 +455,7 @@ async fn controller(hub: Arc<Hub>, voice: Arc<Voice>) {
             // A press already turned into a volume change doesn't start listening.
             Event::Gesture { kind: GestureKind::HoldStart, .. } if volume => {}
             Event::Gesture { kind: GestureKind::HoldStart, .. } if hub.pin.locked() => {
-                hub.emit(voice_event("error", Some("Unlock first: turn up and dial your PIN.")), Source::Api);
+                hub.emit(voice_event("error", Some("Unlock first: dial your PIN.")), Source::Api);
             }
             Event::Gesture { kind: GestureKind::HoldStart, .. } => {
                 listening = true;
