@@ -235,7 +235,8 @@ export function Seg<T extends string | number>({ id, items, value, onChange }: {
       <div className="seg">
         {items.map(([v, label]) => (
           <button key={String(v)} className={`seg-item ${v === value ? "on" : ""}`} onClick={() => onChange(v)}>
-            {v === value && <motion.span className="seg-fill" layoutId="fill" transition={spring} />}
+            {/* Its full name is `<id>-seg-fill`: plain "fill" made Look's mode switch take the title bar's "mode-fill". */}
+            {v === value && <motion.span className="seg-fill" layoutId="seg-fill" transition={spring} />}
             <span>{label}</span>
           </button>
         ))}
