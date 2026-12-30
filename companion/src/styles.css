@@ -45,6 +45,8 @@ b { font-weight: 700; }
 .backdrop-fade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, var(--bg) 100%); opacity: .5; }
 
 .titlebar { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 18px; }
+/* macOS draws its own buttons over the left end (tauri.macos.conf.json places them). */
+.titlebar.mac { padding-left: 98px; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
 .brand-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
 .winbtn { width: 40px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); display: grid; place-items: center; transition: background .15s, color .15s; }

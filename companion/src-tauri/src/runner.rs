@@ -163,26 +163,35 @@ impl Runner {
     }
 
     /// Where `claude` is on this computer, and its version (found once): the real `claude.exe`, also behind npm's
-    /// `claude.cmd` (which only starts it), or the native installer's.
+    /// `claude.cmd` (which only starts it), or the native installer's. Off Windows, `claude` on the PATH.
     pub async fn claude(&self) -> Option<(PathBuf, String)> {
         if let Some(found) = self.claude.lock().unwrap().clone() {
             return found;
         }
-        let mut places: Vec<PathBuf> = Vec::new();
-        for dir in std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()) {
-            places.push(dir.join("claude.exe"));
-            places.push(dir.join("node_modules").join("@anthropic-ai").join("claude-code").join("bin").join("claude.exe"));
-        }
-        if let Some(home) = std::env::var_os("USERPROFILE") {
-            places.push(PathBuf::from(&home).join(".local").join("bin").join("claude.exe"));
-        }
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            places.push(PathBuf::from(appdata).join("npm").join("node_modules").join("@anthropic-ai").join("claude-code").join("bin").join("claude.exe"));
-        }
+        #[cfg(windows)]
+        let places = {
+            let mut places: Vec<PathBuf> = Vec::new();
+            for dir in std::env::split_paths(crate::cli::path()) {
+                places.push(dir.join("claude.exe"));
+                places.push(dir.join("node_modules").join("@anthropic-ai").join("claude-code").join("bin").join("claude.exe"));
+            }
+            if let Some(home) = crate::cli::home() {
+                places.push(home.join(".local").join("bin").join("claude.exe"));
+            }
+            if let Some(appdata) = std::env::var_os("APPDATA") {
+                places.push(PathBuf::from(appdata).join("npm").join("node_modules").join("@anthropic-ai").join("claude-code").join("bin").join("claude.exe"));
+            }
+            places
+        };
+        // The native installer's, Homebrew's or npm's; then where `claude migrate-installer` puts its own.
+        #[cfg(not(windows))]
+        let places = crate::cli::on_path("claude")
+            .chain(crate::cli::home().map(|h| h.join(".claude").join("local").join("claude")))
+            .collect::<Vec<PathBuf>>();
         let mut found = None;
         for exe in places.into_iter().filter(|p| p.is_file()) {
             let mut cmd = tokio::process::Command::new(&exe);
-            cmd.arg("--version").stdin(Stdio::null()).stderr(Stdio::null());
+            cmd.arg("--version").env("PATH", crate::cli::path()).stdin(Stdio::null()).stderr(Stdio::null());
             #[cfg(windows)]
             cmd.creation_flags(CREATE_NO_WINDOW);
             if let Ok(out) = cmd.output().await
@@ -231,7 +240,7 @@ impl Runner {
         }
         let Some((exe, _)) = self.claude().await else { return false };
         let mut cmd = tokio::process::Command::new(&exe);
-        cmd.args(["auth", "status", "--json"]).stdin(Stdio::null()).stderr(Stdio::null());
+        cmd.args(["auth", "status", "--json"]).env("PATH", crate::cli::path()).stdin(Stdio::null()).stderr(Stdio::null());
         #[cfg(windows)]
         cmd.creation_flags(CREATE_NO_WINDOW);
         let signed_in = match cmd.output().await {
@@ -248,7 +257,7 @@ impl Runner {
         use tauri_plugin_opener::OpenerExt;
         let (exe, _) = self.claude().await.context("Claude Code isn't installed on this computer (npm i -g @anthropic-ai/claude-code)")?;
         let mut cmd = tokio::process::Command::new(&exe);
-        cmd.args(["auth", "login", "--claudeai"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+        cmd.args(["auth", "login", "--claudeai"]).env("PATH", crate::cli::path()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         #[cfg(windows)]
         cmd.creation_flags(CREATE_NO_WINDOW);
         let mut child = cmd.spawn().context("start claude auth login")?;
@@ -308,7 +317,7 @@ impl Runner {
     /// Where agents' own folders go: `Documents\r1os agents` (out of the way of anything else called r1os).
     fn workspaces(&self) -> PathBuf {
         use tauri::Manager;
-        let docs = self.app.path().document_dir().ok().or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("Documents")));
+        let docs = self.app.path().document_dir().ok().or_else(|| crate::cli::home().map(|h| h.join("Documents")));
         docs.unwrap_or_else(std::env::temp_dir).join("r1os agents")
     }
 
@@ -436,9 +445,14 @@ impl Runner {
 
         // A new process: its files (the prompt, r1d's and where it is here; the MCP config), private to this user.
         let secret = secret();
-        let dir = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("r1os").join("companion").join("turns").join(&secret);
+        let dir = r1_usb::folders::companion().join("turns").join(&secret);
         std::fs::create_dir_all(&dir)?;
         let cleanup = Cleanup(dir.clone());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        }
         let prompt = format!("{}\n\n{}", p["prompt"].as_str().unwrap_or_default(), here(&folders, &levels_words));
         let base = format!("http://127.0.0.1:{}", self.port);
 
@@ -488,7 +502,7 @@ impl Runner {
             cmd.args(["--resume", s]);
         }
         // An answer on the R1 can take its two minutes: the CLI waits longer for a tool.
-        cmd.current_dir(&workspace).env("NO_COLOR", "1").env("MCP_TOOL_TIMEOUT", "180000");
+        cmd.current_dir(&workspace).env("PATH", crate::cli::path()).env("NO_COLOR", "1").env("MCP_TOOL_TIMEOUT", "180000");
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
         #[cfg(windows)]
         cmd.creation_flags(CREATE_NO_WINDOW);
@@ -652,9 +666,17 @@ fn here(folders: &[PathBuf], levels: &HashMap<String, String>) -> String {
          - Your browser: {browser_line}\n\
          - When something asks, your tool waits for the user's answer on the R1. If they say no, say so in a few words \
          and carry on without it.\n\
-         - Paths here are Windows paths; your shell is the one Claude Code uses on Windows.",
-        computer = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this computer".into()),
-        os = std::env::consts::OS,
+         - {paths}",
+        paths = if cfg!(windows) {
+            "Paths here are Windows paths; your shell is the one Claude Code uses on Windows."
+        } else if cfg!(target_os = "macos") {
+            "This is a Mac: paths start with / (home is under /Users), and its command-line tools are BSD's, not GNU's. macOS may \
+             ask the user on the Mac's own screen before you can use some folders; if one says \"Operation not permitted\", tell them."
+        } else {
+            "Paths here are Linux paths."
+        },
+        computer = crate::cli::computer_name(),
+        os = match std::env::consts::OS { "macos" => "macOS", "windows" => "Windows", other => other },
         ws = folders[0].display(),
         others = if others.is_empty() { "  (none yet)".into() } else { others.join("\n") },
         files = level("files", "allow"),
@@ -790,8 +812,9 @@ impl Runner {
     }
 }
 
-/// Inside one of the folders (by canonical path, ignoring case as Windows does)? A file that isn't there yet is judged
-/// by its folder.
+/// Inside one of the folders (by canonical path; on Windows ignoring case, as it does)? A file that isn't there yet is
+/// judged by its folder; a link to something that isn't there counts as outside, since writing it would land where it
+/// points.
 pub fn inside(folders: &[PathBuf], path: &str) -> bool {
     let p = Path::new(path);
     let p = if p.is_absolute() { p.to_path_buf() } else { folders[0].join(p) };
@@ -801,6 +824,9 @@ pub fn inside(folders: &[PathBuf], path: &str) -> bool {
             let rest = p.strip_prefix(probe).unwrap_or(Path::new(""));
             break dunce(&c).join(rest);
         }
+        if std::fs::symlink_metadata(probe).is_ok_and(|m| m.file_type().is_symlink()) {
+            return false;
+        }
         match probe.parent() {
             Some(up) => probe = up,
             None => return false,
@@ -809,9 +835,15 @@ pub fn inside(folders: &[PathBuf], path: &str) -> bool {
     if canon.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
         return false;
     }
-    let lower = |p: &Path| p.to_string_lossy().to_lowercase().replace('/', "\\");
-    let c = lower(&canon);
-    folders.iter().map(|f| lower(f)).any(|f| c == f || c.starts_with(&format!("{}\\", f.trim_end_matches('\\'))))
+    #[cfg(windows)]
+    {
+        let lower = |p: &Path| p.to_string_lossy().to_lowercase().replace('/', "\\");
+        let c = lower(&canon);
+        folders.iter().map(|f| lower(f)).any(|f| c == f || c.starts_with(&format!("{}\\", f.trim_end_matches('\\'))))
+    }
+    // Whole components: a `\` is a letter in a name here, not a separator.
+    #[cfg(not(windows))]
+    folders.iter().any(|f| canon.starts_with(f))
 }
 
 fn classify(folders: &[PathBuf], tool: &str, input: &Value) -> Ask {
@@ -906,8 +938,18 @@ mod tests {
         assert!(inside(&folders, &inside_file));
         assert!(inside(&folders, "relative/new.txt"), "relative to the workspace");
         assert!(!inside(&folders, &outside_file));
-        assert!(!inside(&folders, &format!("{}\\..\\elsewhere.md", ws.display())));
-        assert!(!inside(&folders, &format!("{}-other\\x.md", ws.display())), "a sibling with the same start");
+        let sep = std::path::MAIN_SEPARATOR;
+        assert!(!inside(&folders, &format!("{}{sep}..{sep}elsewhere.md", ws.display())));
+        assert!(!inside(&folders, &format!("{}{sep}nope{sep}..{sep}..{sep}elsewhere.md", ws.display())));
+        assert!(!inside(&folders, &format!("{}-other{sep}x.md", ws.display())), "a sibling with the same start");
+        #[cfg(unix)]
+        {
+            assert!(!inside(&folders, &format!("{}\\x.md", ws.display())), "a file beside it, named with a backslash");
+            std::os::unix::fs::symlink(&dir, ws.join("out")).unwrap();
+            std::os::unix::fs::symlink(dir.join("not-there"), ws.join("dangling")).unwrap();
+            assert!(!inside(&folders, &ws.join("out").join("x.md").to_string_lossy()), "through a link that leads out");
+            assert!(!inside(&folders, &ws.join("dangling").to_string_lossy()), "a link to nothing, outside");
+        }
         assert!(matches!(classify(&folders, "Write", &json!({ "file_path": inside_file })), Ask::Area("files", ..)));
         assert!(matches!(classify(&folders, "Edit", &json!({ "file_path": outside_file })), Ask::Area("outside", ..)));
         assert!(matches!(classify(&folders, "Read", &json!({ "file_path": inside_file })), Ask::Through));
@@ -925,7 +967,7 @@ mod tests {
         assert!(matches!(classify(&folders, "mcp__claude-in-chrome__browser_batch", &batch), Ask::Area("browser", ..)));
         assert_eq!(site_of("https://mail.google.com/mail/u/0#inbox").as_deref(), Some("mail.google.com"));
         assert_eq!(site_of("http://user@localhost:3000/x").as_deref(), Some("localhost"));
-        assert!(matches!(classify(&folders, "Edit", &json!({ "file_path": format!("{}\\.git\\hooks\\pre-commit", ws.display()) })), Ask::Area("outside", ..)));
+        assert!(matches!(classify(&folders, "Edit", &json!({ "file_path": format!("{}{sep}.git{sep}hooks{sep}pre-commit", ws.display()) })), Ask::Area("outside", ..)));
         assert_eq!(folder_name(" Archer "), "archer");
         assert_eq!(folder_name("Kiwi & Co."), "kiwi---co");
         let _ = std::fs::remove_dir_all(&dir);

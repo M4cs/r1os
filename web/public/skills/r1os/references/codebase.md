@@ -113,6 +113,7 @@ r1os's signing keys are never in the repository (ADR-0062): `tools/make-keys.sh`
 ## `companion/`
 
 - `src-tauri/src`: `main.rs` (tray app; link runs start to quit), `link.rs` (iroh endpoint R1s dial; its key and trusted R1s live in the companion's app-data folder), `runner.rs` (agents on the computer: the unmodified `claude` CLI in the agent's folders), `codex.rs` (Codex app-server JSON-RPC).
+- **On a Mac:** `tauri.macos.conf.json` and `Info.plist` (the window, the bundle, what macOS asks), `cli.rs` (the login shell's PATH, since the Finder gives an app a bare one; `claude`, `codex`, the computer's name), `r1-usb`'s `drivers_none.rs`. `onMac` in `link.ts` hides the window buttons and the install wizard (not ported yet).
 - `src`: `App.tsx`, `link.ts` (calls to an R1's allowed API; r1d's `link::allowed` decides), `theme.ts`, `motion.ts`, `demo.ts`/`demo-more.ts` (fake R1 for `bun run --cwd companion dev`), `r1screen/` (R1 home/glance painted like the host), `views/` (About/backup, Accounts, Agents, Alarms, Apps, Chats, Computer, Connections, Files, Look, Pair, R1View, Settings).
 
 ## `tools/` (script → what → device effect)

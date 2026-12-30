@@ -1,6 +1,6 @@
 //! The companion's side of the link (ADR-0048, docs/specs/companion.md §3–4): an iroh endpoint that R1s dial.
 //!
-//! - **Its key and the R1s it trusts** live in `%APPDATA%\r1os\companion` (`key`, `r1s.json`), where phase 0's test
+//! - **Its key and the R1s it trusts** live in `%APPDATA%\r1os\companion` (on a Mac, `~/Library/Application Support/r1os/companion`; `key`, `r1s.json`), where phase 0's test
 //!   program kept them, so an R1 paired then still knows this computer.
 //! - **Pairing:** [`Link::start_pairing`] makes a one-time code (a QR, 5 minutes). An R1 that read it sends `pair`; the
 //!   window asks "Link *R1*?" with the four-digit code both screens show ([`Link::answer`]), and only a yes pins it.
@@ -70,12 +70,12 @@ pub struct R1 {
 
 impl Link {
     pub async fn start(app: AppHandle) -> Result<Arc<Link>> {
-        let dir = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("r1os").join("companion");
+        let dir = r1_usb::folders::settings();
         let key = r1_link::load_or_create_key(&dir.join("key"))?;
         let ep = r1_link::bind(key, Reach::Anywhere, true, r1_link::Dns::System).await?;
         let r1s = std::fs::read(dir.join("r1s.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this computer".into());
+        let name = crate::cli::computer_name();
         let link = Arc::new(Link {
             app,
             ep,

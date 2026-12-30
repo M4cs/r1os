@@ -9,13 +9,17 @@ order: 3
 
 **r1os Companion** is a desktop app that links to your R1. Manage r1os with a big screen and a keyboard, sign in to Claude and Codex with your computer's browser, chat with your agents, and lend them your computer to work on. It lives in the tray, starts with your computer, and wears your r1os look.
 
-**Status:** Windows today; macOS and Linux are planned. Code signing and automatic updates aren't done yet.
+**Status:** Windows today. macOS works when you build it yourself, without installing r1os over USB yet; Linux is planned. Code signing and automatic updates aren't done yet.
 
 ## Getting it
 
 Download `r1os-companion-<version>-setup.exe` from r1os's [releases](https://github.com/M4cs/r1os/releases) and run it. It installs for your user only, so it needs no admin rights. It isn't code-signed yet, so Windows SmartScreen may warn about it: choose **More info**, then **Run anyway**. Each release lists every file's SHA-256 in `SHA256SUMS`.
 
 To build it yourself: `bun install`, then `bun run --cwd companion tauri build` (the installer lands in `target/release/bundle/nsis`).
+
+**On a Mac** (macOS 13 or later), `bun run --cwd companion tauri build --bundles app` makes `r1os Companion.app` in `target/release/bundle/macos`. It lives in the menu bar, and keeps its key and settings in `~/Library/Application Support/r1os/companion`. macOS asks before it reaches your local network, and before an agent uses Documents. A build of your own isn't signed with a developer's certificate, so macOS may ask again after each one.
+
+![The companion on a Mac, linked to an R1: its agents, battery, memory and connection.](/media/companion-macos.png)
 
 ## Pairing
 
@@ -52,7 +56,7 @@ An agent set to work on a linked computer runs its turns there, with the real `c
 
 ## Installing r1os over USB
 
-The companion also installs r1os, one step at a time:
+The companion also installs r1os, one step at a time (on Windows for now):
 1. **Windows' drivers.**
 2. **A backup** of the R1's own partitions, into a folder you choose (Documents\r1os backups until you do). It holds the R1's IMEI, so pick somewhere only you can reach.
 3. **The unlock.** The companion guides it; you request it on Rabbit's portal.

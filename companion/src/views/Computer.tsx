@@ -1,10 +1,10 @@
-// This computer (docs/specs/companion.md §5, §7.2): starting with Windows, how long an R1's link stays when nothing's
+// This computer (docs/specs/companion.md §5, §7.2): starting with the computer, how long an R1's link stays when nothing's
 // going on (ADR-0049), the R1s it trusts, and the agents that work here: the CLI they run, what they're doing, the
 // last turns.
 
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { type LinkState, type Settings, autostart, claudeSignIn, codexSignIn, inTauri, link, settings as settingsApi, usePcStatus } from "../link";
+import { type LinkState, type Settings, autostart, claudeSignIn, codexSignIn, inTauri, link, onMac, settings as settingsApi, usePcStatus } from "../link";
 import { page, soft } from "../motion";
 import { Empty, Twice, ago } from "./parts";
 import { Item, Section, Seg, Toggle } from "./Settings";
@@ -30,8 +30,8 @@ export function Computer({ state }: { state: LinkState }) {
       <motion.div className="list-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: soft }}>
         <Section title="r1os on this computer" />
         <Toggle
-          label="start with windows"
-          sub={inTauri ? "in the tray, so your r1 can link up whenever it's awake" : "in the app only"}
+          label={onMac ? "open at login" : "start with windows"}
+          sub={inTauri ? `in the ${onMac ? "menu bar" : "tray"}, so your r1 can link up whenever it's awake` : "in the app only"}
           on={!!start}
           onChange={(on) => {
             setStart(on);

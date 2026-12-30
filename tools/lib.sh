@@ -211,10 +211,11 @@ device_serial() {
 }
 
 # The folder chosen for backups in the companion (ADR-0069), as a path this shell can use, if one was: its path is in
-# %APPDATA%\r1os\companion\backup-folder.txt.
+# %APPDATA%\r1os\companion\backup-folder.txt (~/Library/Application Support/r1os/companion on a Mac).
 chosen_backups() {
   local settings f p
   settings=${APPDATA:-$HOME/AppData/Roaming}
+  [ "$(uname -s)" = Darwin ] && settings="$HOME/Library/Application Support"
   command -v cygpath >/dev/null 2>&1 && settings=$(cygpath -u "$settings")
   f=$settings/r1os/companion/backup-folder.txt
   [ -f "$f" ] || return 0

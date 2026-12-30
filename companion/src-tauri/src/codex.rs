@@ -1,7 +1,7 @@
 //! Codex agents that work on this computer (docs/specs/companion.md §7.2): the unmodified `codex` CLI's app-server
 //! (JSON-RPC, a line a message, over its stdio), because `codex exec` can't ask before it acts.
 //!
-//! - **Its own Codex home** (`%LOCALAPPDATA%\r1os\companion\codex`): the app-server can't ignore your `~/.codex`, whose
+//! - **Its own Codex home** (`codex` in the companion's folder): the app-server can't ignore your `~/.codex`, whose
 //!   settings (an auto-reviewer for approvals, full disk access, your rules, plugins and MCP servers) would decide
 //!   for the agent. It's signed in once with Codex's own flow ([`sign_in`]); the CLI keeps the credential there.
 //! - **A chat's thread** is started (or resumed) with the agent's workspace as its folder, its other folders writable,
@@ -28,10 +28,11 @@ use tokio::sync::{mpsc, oneshot};
 
 /// The Codex home the companion's agents use.
 pub fn home() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("r1os").join("companion").join("codex")
+    r1_usb::folders::companion().join("codex")
 }
 
 /// Where `codex.exe` is: the real one, also behind npm's `codex.cmd` (which only starts it).
+#[cfg(windows)]
 pub fn find() -> Option<PathBuf> {
     let vendored = |dir: &Path| {
         dir.join("node_modules").join("@openai").join("codex").join("node_modules").join("@openai").join("codex-win32-x64").join("vendor").join("x86_64-pc-windows-msvc").join("bin").join("codex.exe")
@@ -45,6 +46,24 @@ pub fn find() -> Option<PathBuf> {
         places.push(vendored(&PathBuf::from(appdata).join("npm")));
     }
     places.into_iter().find(|p| p.is_file())
+}
+
+/// Where `codex` is: Homebrew's or another on the PATH; behind npm's script, the real one it only starts.
+#[cfg(not(windows))]
+pub fn find() -> Option<PathBuf> {
+    let found = crate::cli::on_path("codex").next()?;
+    Some(npm_binary(&found).unwrap_or(found))
+}
+
+/// The program npm's `codex` (`@openai/codex/bin/codex.js`) starts, from the package for this system beside it.
+#[cfg(not(windows))]
+fn npm_binary(found: &Path) -> Option<PathBuf> {
+    let script = std::fs::canonicalize(found).ok().filter(|p| p.extension().is_some_and(|e| e == "js"))?;
+    let package = script.parent()?.parent()?;
+    let cpu = if cfg!(target_arch = "aarch64") { ("arm64", "aarch64") } else { ("x64", "x86_64") };
+    let (os, triple) = if cfg!(target_os = "macos") { ("darwin", "apple-darwin") } else { ("linux", "unknown-linux-musl") };
+    let vendored = Path::new(&format!("codex-{os}-{}", cpu.0)).join("vendor").join(format!("{}-{triple}", cpu.1)).join("bin").join("codex");
+    [package.join("node_modules").join("@openai"), package.parent()?.to_path_buf()].into_iter().map(|d| d.join(&vendored)).find(|p| p.is_file())
 }
 
 /// A message from the app-server: a notification, or a request it waits on (answered with [`Codex::reply`]).
@@ -76,7 +95,8 @@ impl Codex {
         cmd.arg("app-server")
             // Nothing of the CLI's that would act on its own: plugins, apps, computer and browser use, hooks.
             .args(["--disable", "plugins", "--disable", "apps", "--disable", "computer_use", "--disable", "browser_use", "--disable", "hooks"])
-            .args(["-c", "notify=[]", "-c", "windows.sandbox=\"unelevated\""])
+            .args(["-c", "notify=[]"])
+            .env("PATH", crate::cli::path())
             .env("CODEX_HOME", &home)
             .env("NO_COLOR", "1")
             .stdin(Stdio::piped())
@@ -84,7 +104,7 @@ impl Codex {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         #[cfg(windows)]
-        cmd.creation_flags(0x0800_0000);
+        cmd.args(["-c", "windows.sandbox=\"unelevated\""]).creation_flags(0x0800_0000);
         let mut child = cmd.spawn().context("start codex")?;
         let stdin = Arc::new(tokio::sync::Mutex::new(child.stdin.take().context("stdin")?));
         let stdout = child.stdout.take().context("stdout")?;
