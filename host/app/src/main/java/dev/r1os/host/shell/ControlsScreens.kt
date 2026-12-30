@@ -6,9 +6,10 @@ import dev.r1os.host.ui.Sounds
 import org.json.JSONObject
 
 /**
- * Settings › Controls (R7): the wheel's direction, and what a triple press of the button opens from anywhere (off by
- * default: with a shortcut set, a double click waits a moment to see whether a third press follows). r1d keeps both
- * (`invert_wheel`, `triple_press`) and turns the wheel round itself, for everything r1os does with it.
+ * Settings › Controls (R7): the wheel's direction, which way it opens the glance screen (`natural_wake`, the host's:
+ * [dev.r1os.host.DeviceSettings]), and what a triple press of the button opens from anywhere (off by
+ * default: with a shortcut set, a double click waits a moment to see whether a third press follows). r1d keeps the
+ * first and last (`invert_wheel`, `triple_press`) and turns the wheel round itself, for everything r1os does with it.
  */
 class ControlsScreen(shell: Shell) : ListPage(shell, "Controls") {
     private var device: JSONObject? = null
@@ -37,9 +38,13 @@ class ControlsScreen(shell: Shell) : ListPage(shell, "Controls") {
     private fun render(): Unit = list.rebuild {
         val d = device ?: run { note("…"); return@rebuild }
         val inverted = d.optBoolean("invert_wheel")
-        item("arrows-down-up", "turn the wheel the other way", if (inverted) accent else null, sub = "up and down swap, everywhere in r1os", trailing = if (inverted) "on" else "off") {
+        item("arrows-down-up", "turn the wheel the other way", if (inverted) accent else null, sub = "up and down swap, everywhere", trailing = if (inverted) "on" else "off") {
             change("invert_wheel", !inverted)
         }
+        section("on the glance screen")
+        val natural = d.optBoolean("natural_wake")
+        item(if (natural) "check-circle" else "circle", "natural", if (natural) accent else null, sub = "down opens home, up goes back") { change("natural_wake", true) }
+        item(if (natural) "circle" else "check-circle", "classic", if (natural) null else accent, sub = "up opens home, up again closes it") { change("natural_wake", false) }
         section("a triple press opens")
         val now = d.optString("triple_press", "off")
         for ((key, words) in TRIPLE) {

@@ -25,7 +25,7 @@ A hold is a press of 350 ms or more; a double click is two presses within 280 ms
 
 Waking shows the time, status, next alarm and timer, and your last agent peeking up. In between, one page at a time: **what's waiting** (notifications, reminders, requests), **an agent at work**, unread replies, what's playing and widgets.
 
-**Click** to sleep, **turn down** for the next page, **turn up** or double click for home, and **hold** to talk to the agent peeking up, or touch what you want.
+**Click** to sleep, **turn down** for the next page, **turn up** or double click for home, and **hold** to talk to the agent peeking up, or touch what you want. In Settings › Controls, **natural** swaps the two turns: down opens home and up goes back, as by touch. **Classic** is the default.
 
 By touch it's a sheet. Swipe up from its bottom edge and it rides up with your finger, home showing under it: let go far enough up, or flick, and you're home; else it drops back. Swipe down from the top of any r1os screen and it slides down over it, and a swipe up puts it back.
 

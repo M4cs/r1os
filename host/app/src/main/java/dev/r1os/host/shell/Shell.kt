@@ -40,7 +40,7 @@ import org.json.JSONObject
  * [WAKE_GUARD_MS] after it shows again.
  *
  * The glance screen (ADR-0019) is what the R1 wakes to: it goes up as the display goes off, and
- * takes the input until you turn up to home (or click to sleep again, or hold to talk).
+ * takes the input until you turn to home (or click to sleep again, or hold to talk).
  *
  * Hold to talk anywhere after onboarding: the overlay shows r1d's `voice` events. The final words
  * go to the screen on top first (home: the agent on screen; a chat: itself); otherwise to the agent
@@ -835,6 +835,9 @@ class Shell(context: Context) : FrameLayout(context) {
 
     private fun displayOn() = context.getSystemService(android.os.PowerManager::class.java).isInteractive
 
+    /** On the glance screen, the wheel's way home: up, or down with `natural_wake` (Settings › Controls). */
+    private fun towardHome(ev: Ev) = (ev.int("delta") > 0) == dev.r1os.host.DeviceSettings.naturalWake
+
     private fun justWoke() = !visible || SystemClock.uptimeMillis() - visibleSince < WAKE_GUARD_MS
 
     private fun handle(ev: Ev) {
@@ -1005,13 +1008,13 @@ class Shell(context: Context) : FrameLayout(context) {
         stack.toList().forEach { it.onAnyEvent(ev) }
         KeptPages.onEvent(ev)
 
-        // Hold + wheel (ADR-0014, ADR-0022): while the button is down the wheel belongs to the press.
-        // One tick is forgiven; r1d makes the second a volume change (`volume`), and from then on
-        // each tick steps the volume. None of it moves what's on screen.
         // Turned the other way round, the wheel reaches Android only through here: the app in front, and Android's own
         // display timer, get it like the kernel's keys (MainActivity swallows them over r1os's screens).
         if (ev.type == "wheel" && ev.bool("grabbed") && displayOn()) dev.r1os.host.AgentApps.wheelKey(ev.int("delta"))
 
+        // Hold + wheel (ADR-0014, ADR-0022): while the button is down the wheel belongs to the press.
+        // One tick is forgiven; r1d makes the second a volume change (`volume`), and from then on
+        // each tick steps the volume. None of it moves what's on screen.
         when (ev.type) {
             "button" -> {
                 buttonDown = ev.bool("down")
@@ -1102,10 +1105,10 @@ class Shell(context: Context) : FrameLayout(context) {
             "voice_level" -> { voice.level(ev.num("level").toFloat()); return }
             "voice" -> { onVoice(ev, top); return }
         }
-        // The glance screen takes the input while it's up. Turning up pulls it, against resistance.
+        // The glance screen takes the input while it's up. Turning toward home pulls it, against resistance.
         if (glance.up) {
-            // Locked (ADR-0016): the dial takes the wheel and the button while it's open. Turning up or a double click
-            // opens it (the way home); a click still sleeps, and turning down still shows the next widget.
+            // Locked (ADR-0016): the dial takes the wheel and the button while it's open. Turning toward home or a double click
+            // opens it (the way home); a click still sleeps, and turning the other way still shows the next widget.
             // Docked on its side (T-117): the wheel, along the bottom now, turns the pages left and right; it never pulls.
             if (glance.docked && ev.type == "wheel" && !glance.dialOpen) {
                 glance.turnPage(if (ev.int("delta") > 0) 1 else -1)
@@ -1114,8 +1117,8 @@ class Shell(context: Context) : FrameLayout(context) {
             if (pinLocked && !glance.locking) {
                 if (glance.dialOpen) { glance.dialInput(ev); return }
                 when {
-                    ev.type == "wheel" && ev.int("delta") < 0 -> glance.openDial()
-                    ev.type == "wheel" -> glance.pullDown()
+                    ev.type == "wheel" && towardHome(ev) -> glance.openDial()
+                    ev.type == "wheel" -> glance.pullBack()
                     ev.isTap -> sleep()
                     ev.isDoubleTap -> glance.openDial()
                 }
@@ -1131,8 +1134,8 @@ class Shell(context: Context) : FrameLayout(context) {
                 return
             }
             when {
-                ev.type == "wheel" && ev.int("delta") < 0 -> glance.pullUp()
-                ev.type == "wheel" -> glance.pullDown()
+                ev.type == "wheel" && towardHome(ev) -> glance.pullHome()
+                ev.type == "wheel" -> glance.pullBack()
                 ev.isTap -> sleep()
                 ev.isDoubleTap -> glance.complete()
             }

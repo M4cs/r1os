@@ -549,7 +549,7 @@ fn tools() -> Value {
         ),
         tool(
             "glance_widgets",
-            "The widgets on the glance screen, the screen the R1 wakes to: apps' glance cards, one at a time (turning the wheel down shows the next). Without `apps`, lists them in order, with what each shows. With `apps`, shows those apps' cards in that order: to add, remove or reorder them (a widget taken off stays an app). A new app with a glance card joins by itself; edit_app gives an app one (\"add a glance card showing …\"). A change asks the user on the R1 first, unless they've allowed you (device_settings says what you may change).",
+            "The widgets on the glance screen, the screen the R1 wakes to: apps' glance cards, one at a time (the wheel turns through them). Without `apps`, lists them in order, with what each shows. With `apps`, shows those apps' cards in that order: to add, remove or reorder them (a widget taken off stays an app). A new app with a glance card joins by itself; edit_app gives an app one (\"add a glance card showing …\"). A change asks the user on the R1 first, unless they've allowed you (device_settings says what you may change).",
             json!({ "apps": { "type": "array", "items": { "type": "string" }, "description": "App ids, in the order to show them." } }),
             &[],
         ),

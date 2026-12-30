@@ -26,6 +26,14 @@ object DeviceSettings {
     /** Docked mode: while it charges, the glance screen keeps the display on (a bedside clock). Off by default. */
     val docked: Boolean get() = app?.getSharedPreferences("r1os", Context.MODE_PRIVATE)?.getBoolean(DOCKED, false) ?: false
 
+    private const val NATURAL_WAKE = "natural_wake"
+
+    /**
+     * Which way the wheel leaves the glance screen (Settings › Controls). Natural: down opens home, as home sits below it
+     * by touch, and up on home comes back. Off (the default): up opens home, and up on home closes it again (ADR-0022).
+     */
+    val naturalWake: Boolean get() = app?.getSharedPreferences("r1os", Context.MODE_PRIVATE)?.getBoolean(NATURAL_WAKE, false) ?: false
+
     /** The shell hears when docked mode changes. */
     var onDocked: () -> Unit = {}
 
@@ -79,6 +87,7 @@ object DeviceSettings {
             .put("clock_24h", android.text.format.DateFormat.is24HourFormat(context))
             .put("bluetooth", Bluetooth.on)
             .put(DOCKED, context.getSharedPreferences("r1os", Context.MODE_PRIVATE).getBoolean(DOCKED, false))
+            .put(NATURAL_WAKE, context.getSharedPreferences("r1os", Context.MODE_PRIVATE).getBoolean(NATURAL_WAKE, false))
             .put("dns", dns(context))
     }
 
@@ -121,6 +130,9 @@ object DeviceSettings {
         if (changes.has(DOCKED)) {
             context.getSharedPreferences("r1os", Context.MODE_PRIVATE).edit().putBoolean(DOCKED, changes.optBoolean(DOCKED)).apply()
             main.post { onDocked() }
+        }
+        if (changes.has(NATURAL_WAKE)) {
+            context.getSharedPreferences("r1os", Context.MODE_PRIVATE).edit().putBoolean(NATURAL_WAKE, changes.optBoolean(NATURAL_WAKE)).apply()
         }
         if (changes.has("haptics_wheel")) dev.r1os.host.ui.Haptics.wheel = changes.optBoolean("haptics_wheel")
         if (changes.has("haptics")) {
