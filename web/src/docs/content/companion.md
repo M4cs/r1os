@@ -19,6 +19,8 @@ To build it yourself: `bun install`, then `bun run --cwd companion tauri build` 
 
 **On a Mac** (macOS 13 or later), `bun run --cwd companion tauri build --bundles app` makes `r1os Companion.app` in `target/release/bundle/macos`. It lives in the menu bar, and keeps its key and settings in `~/Library/Application Support/r1os/companion`. macOS asks before it reaches your local network, and before an agent uses Documents. A build of your own isn't signed with a developer's certificate, so macOS may ask again after each one.
 
+![The companion on a Mac, linked to an R1: its agents, battery, memory and connection.](/media/companion-macos.png)
+
 ## Pairing
 
 1. **On the computer,** the companion shows a one-time QR code, good for 5 minutes.
