@@ -44,7 +44,7 @@ r1os's signing keys are never in the repository (ADR-0062): `tools/make-keys.sh`
 | `server.rs` | All HTTP + `/ws` routes, static shell files with index.html fallback, `/harness/*` |
 | `auth.rs` | Per-boot bearer token for `/api`, `/harness`, `/ws`; app page tokens; `GET /token` only for the host's uid (ADR-0026/0036) |
 | `hub.rs` | Shared state, event stream, gesture task; evdev or harness → gestures → stamped events → `/ws` + 256-event ring buffer |
-| `input.rs` | Raw evdev: wheel `och1970_holl_key` (KEY_UP/DOWN), side button `mtk-kpd` (KEY_POWER 116); not grabbed |
+| `input.rs` | Raw evdev: wheel `och1970_holl_key` (KEY_UP/DOWN), side button `mtk-kpd` (KEY_POWER 116); not grabbed, except the wheel while `invert_wheel` is on |
 | `gesture.rs` | Pure state machine (tap, double, triple, hold, wheel suppression); unit-tested |
 | `voice.rs` | Push-to-talk: mic socket 127.0.0.1:7173, sherpa-onnx streaming STT (Kroko), 400 ms tail, volume on hold+wheel, talking by touch's cancel |
 | `system1/` | System One: on-device intent reading (rules + all-MiniLM-L6-v2 embedder on ONNX Runtime; `embed`, `extract`, `tokenizer`) (ADR-0032); also matches app window and browser targets by meaning |

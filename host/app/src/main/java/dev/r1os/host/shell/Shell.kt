@@ -1008,6 +1008,10 @@ class Shell(context: Context) : FrameLayout(context) {
         // Hold + wheel (ADR-0014, ADR-0022): while the button is down the wheel belongs to the press.
         // One tick is forgiven; r1d makes the second a volume change (`volume`), and from then on
         // each tick steps the volume. None of it moves what's on screen.
+        // Turned the other way round, the wheel reaches Android only through here: the app in front, and Android's own
+        // display timer, get it like the kernel's keys (MainActivity swallows them over r1os's screens).
+        if (ev.type == "wheel" && ev.bool("grabbed") && displayOn()) dev.r1os.host.AgentApps.wheelKey(ev.int("delta"))
+
         when (ev.type) {
             "button" -> {
                 buttonDown = ev.bool("down")

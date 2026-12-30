@@ -53,7 +53,7 @@ The main ones. Every route, with its body and answer, is in the repo's `docs/spe
 
 | Group | Events |
 |---|---|
-| Input | `wheel`, `button`, `gesture {kind}`, `motor`, `volume` |
+| Input | `wheel {delta, grabbed?}`, `button`, `gesture {kind}`, `motor`, `volume` |
 | Voice | `voice {state, text?}`, `voice_level`, `intent` |
 | Agents | `agent_state`, `chat`, `unread`, `mail`, `agents_changed`, `account`, `app_window`, `browser` |
 | Apps | `build`, `app_installed`, `app_removed`, `app_changed`, `app_errors`, `open`, `notify`… |

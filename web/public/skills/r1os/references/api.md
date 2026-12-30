@@ -110,7 +110,7 @@ The first message is `{"type": "hello", "state": …}`; then one JSON event per 
 
 | Group | Events |
 |---|---|
-| Input | `wheel {delta}`, `wheel_suppressed`, `button {down}`, `gesture {kind, held_ms?, woke?}`, `motor {deg, moving}`, `volume {on}`, `tilt {side}` and `rest {step, brightness}` (from the harness, for docked mode) |
+| Input | `wheel {delta, grabbed?}` (`grabbed`: the wheel is inverted, so Android didn't get the tick and the host injects its D-pad key), `wheel_suppressed`, `button {down}`, `gesture {kind, held_ms?, woke?}`, `motor {deg, moving}`, `volume {on}`, `tilt {side}` and `rest {step, brightness}` (from the harness, for docked mode) |
 | Voice | `voice {state, text?, intent?}`, `voice_level`, `intent`, `talk_cancel` |
 | Agents | `agent_state {agent, state, chat, by?}`, `chat {agent, chat, kind, text?…}` (user, delta, tool, build, done, error, note, mail, mail_out, card, stopped, routine, quiet), `unread`, `mail`, `agents_changed`, `account` |
 | Apps | `build {stage…}`, `app_installed`, `app_removed`, `app_changed {app, tables}`, `app_services`, `app_permissions`, `app_errors`, `app_player`, `open`, `open_link`, `copy`, `notify` |

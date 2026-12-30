@@ -46,7 +46,12 @@ pub enum Source {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    Wheel { delta: i32 },
+    /// `grabbed`: Android didn't get this tick (crate::input), so the host app passes it on as a D-pad key.
+    Wheel {
+        delta: i32,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        grabbed: bool,
+    },
     WheelSuppressed { delta: i32 },
     Button { down: bool },
     /// `woke`: its first press came while the display was off (a double click then wakes straight to home, ADR-0016).
@@ -709,7 +714,9 @@ pub struct Controls {
 
 impl Controls {
     fn new(core: &crate::core::Core) -> Self {
-        Controls { invert: core.invert_wheel().into(), triple: Mutex::new(core.triple_press()) }
+        let invert = core.invert_wheel();
+        crate::input::grab_wheel(invert);
+        Controls { invert: invert.into(), triple: Mutex::new(core.triple_press()) }
     }
 
     pub fn invert(&self) -> bool {
@@ -718,6 +725,7 @@ impl Controls {
 
     pub fn set_invert(&self, on: bool) {
         self.invert.store(on, std::sync::atomic::Ordering::Relaxed);
+        crate::input::grab_wheel(on);
     }
 
     /// The triple press's shortcut, or None when it's off.
@@ -757,8 +765,11 @@ async fn run_gestures(hub: Arc<Hub>, mut rx: mpsc::UnboundedReceiver<(Raw, Sourc
         for out in outs {
             hub.emit(
                 match out {
-                    // Inverted (Settings › Controls), for everything r1os does with the wheel.
-                    Out::Wheel(delta) => Event::Wheel { delta: if hub.controls.invert() { -delta } else { delta } },
+                    // Inverted (Settings › Controls), for everything r1os does with the wheel, and Android's apps too.
+                    Out::Wheel(delta) => Event::Wheel {
+                        delta: if hub.controls.invert() { -delta } else { delta },
+                        grabbed: source == Source::Hw && crate::input::wheel_grabbed(),
+                    },
                     Out::WheelSuppressed(delta) => Event::WheelSuppressed { delta: if hub.controls.invert() { -delta } else { delta } },
                     Out::Button(down) => {
                         if down && !pressing {

@@ -49,7 +49,8 @@ export interface SystemOneIntent {
 }
 
 export type R1Event = { seq: number; t_ms: number; source: "hw" | "sim" | "api" } & (
-  | { type: "wheel"; delta: number }
+  /** `grabbed`: Android didn't get this tick (the wheel is inverted), so the host app passes it on. */
+  | { type: "wheel"; delta: number; grabbed?: boolean }
   | { type: "wheel_suppressed"; delta: number }
   | { type: "button"; down: boolean }
   /** `woke`: its first press came with the display off (a double click then wakes straight to home, ADR-0016). */
