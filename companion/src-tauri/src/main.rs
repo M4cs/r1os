@@ -1,10 +1,12 @@
 //! r1os Companion (ADR-0047, docs/specs/companion.md): your R1, on your computer.
 //!
 //! A tray app with one window. The link ([`link::Link`]) runs from start to quit, window or not; closing the window
-//! hides it. `--minimized` (how it starts with Windows, when that's on) starts with the window hidden.
+//! hides it. `--minimized` (how it starts with the computer, when that's on) starts with the window hidden. On a Mac it's
+//! in the menu bar, and in the Dock once its window has been shown.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cli;
 mod link;
 mod codex;
 mod install;
@@ -175,6 +177,8 @@ fn encode(s: &str) -> String {
 }
 
 fn show(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
@@ -186,6 +190,7 @@ fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,iroh=warn,noq=warn".into()))
         .init();
+    cli::warm();
     let minimized = std::env::args().any(|a| a == "--minimized");
     tauri::Builder::default()
         // Sign-in pages open in the browser (ADR-0047 §7.1).
@@ -207,6 +212,11 @@ fn main() {
         .manage(install::Flash::default())
         .manage(install::FirstSetup::default())
         .setup(move |app| {
+            // Started at login: only in the menu bar until its window's wanted.
+            #[cfg(target_os = "macos")]
+            if minimized {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            }
             let handle = app.handle().clone();
             let link = tauri::async_runtime::block_on(link::Link::start(handle.clone()))?;
             app.manage(link);
@@ -215,11 +225,15 @@ fn main() {
             let pair = MenuItem::with_id(app, "pair", "link an R1", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &pair, &quit])?;
+            // A Mac's menu bar: a shape it colours itself, and a click opens the menu. Elsewhere a click opens the window.
+            let mac = cfg!(target_os = "macos");
+            let icon = if mac { tauri::include_image!("icons/tray-mac.png") } else { app.default_window_icon().cloned().ok_or("no icon")? };
             TrayIconBuilder::with_id("r1os")
-                .icon(app.default_window_icon().cloned().ok_or("no icon")?)
+                .icon(icon)
+                .icon_as_template(mac)
                 .tooltip("r1os")
                 .menu(&menu)
-                .show_menu_on_left_click(false)
+                .show_menu_on_left_click(mac)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "open" => show(app),
                     "pair" => {
@@ -229,8 +243,10 @@ fn main() {
                     "quit" => app.exit(0),
                     _ => {}
                 })
-                .on_tray_icon_event(|tray, e| {
-                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                .on_tray_icon_event(move |tray, e| {
+                    if !mac
+                        && let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e
+                    {
                         show(tray.app_handle());
                     }
                 })
@@ -247,6 +263,13 @@ fn main() {
                 api.prevent_close();
             }
         })
-        .run(tauri::generate_context!())
-        .expect("r1os Companion couldn't start");
+        .build(tauri::generate_context!())
+        .expect("r1os Companion couldn't start")
+        .run(|_app, _e| {
+            // Its Dock icon clicked with the window closed.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = _e {
+                show(_app);
+            }
+        });
 }

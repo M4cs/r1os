@@ -131,6 +131,7 @@ impl Fastboot {
 }
 
 fn command(exe: &PathBuf) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut c = Command::new(exe);
     #[cfg(windows)]
     {

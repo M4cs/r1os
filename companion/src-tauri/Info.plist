@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>To link to your R1 directly when it's on the same network.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Agents that work on this Mac have their folders in Documents, and your R1's backups go there until you choose another place.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Photos, recordings and other files you save from your R1 go to Downloads.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>For an agent you gave a folder on your Desktop.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>For backups, or an agent's folder, on a drive you chose.</string>
+</dict>
+</plist>

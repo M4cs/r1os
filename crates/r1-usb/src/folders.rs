@@ -1,5 +1,5 @@
 //! Where the companion keeps things, from Windows' known folders rather than the environment, which can be unset or
-//! point elsewhere.
+//! point elsewhere. On macOS, all of it is in `~/Library/Application Support/r1os/companion`.
 //!
 //! A process inside a packaged (MSIX) app, such as a command the Claude desktop app runs, has its writes under
 //! `AppData\Local` redirected to `AppData\Local\Packages\<app>\LocalCache\Local`, which nothing outside that app sees.
@@ -35,11 +35,15 @@ pub fn local_app_data() -> PathBuf {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| other_os("XDG_DATA_HOME", ".local/share", "Local"))
 }
 
-/// Off Windows (with no `APPDATA`/`LOCALAPPDATA` set), the XDG folder [xdg] names, else [fallback] in the home folder
+/// On macOS, `~/Library/Application Support`, whatever [xdg] says: a terminal may set it, and the Finder doesn't, so the
+/// app would have two homes. Elsewhere off Windows (with no `APPDATA`/`LOCALAPPDATA` set), the XDG folder [xdg] names, else [fallback] in the home folder
 /// (issue #1: `~/AppData/Local` on Linux). On Windows, `AppData\<windows>`.
 fn other_os(xdg: &str, fallback: &str, windows: &str) -> PathBuf {
     if cfg!(windows) {
         return home().join("AppData").join(windows);
+    }
+    if cfg!(target_os = "macos") {
+        return home().join("Library").join("Application Support");
     }
     std::env::var_os(xdg).map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(fallback))
 }
@@ -77,6 +81,13 @@ fn known(id: &windows_sys::core::GUID) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn one_home_on_a_mac() {
+        assert_eq!(super::companion(), super::settings());
+        assert!(super::companion().ends_with("Library/Application Support/r1os/companion"));
+    }
+
     #[test]
     fn known_folders_without_the_environment() {
         // Windows answers whatever the environment says.

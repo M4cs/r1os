@@ -18,6 +18,9 @@ pub mod backup;
 pub mod download;
 #[cfg(windows)]
 pub mod drivers;
+#[cfg(not(windows))]
+#[path = "drivers_none.rs"]
+pub mod drivers;
 pub mod fastboot;
 pub mod flash;
 pub mod folders;

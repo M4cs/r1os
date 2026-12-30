@@ -47,6 +47,8 @@ export interface Agent {
 }
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+/** The app on a Mac: macOS draws the window's buttons, and installing r1os over USB isn't there yet. */
+export const onMac = inTauri && /Mac/.test(navigator.userAgent);
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!inTauri) return demo.invoke(cmd, args) as Promise<T>;
@@ -172,7 +174,7 @@ export async function apiBytes(id: string, path: string): Promise<{ mime: string
   return { mime: r.mime ?? "application/octet-stream", base64: r.base64 };
 }
 
-/** Saves something in Downloads\r1os (`name` made free there) and shows it in Explorer: where it went. Outside
+/** Saves something in Downloads\r1os (`name` made free there) and shows it (in Explorer, or the Finder): where it went. Outside
  *  Tauri, the browser downloads it. */
 export async function saveDownload(name: string, what: { base64?: string; text?: string; mime?: string }): Promise<string> {
   if (!inTauri) {
@@ -188,7 +190,7 @@ export async function saveDownload(name: string, what: { base64?: string; text?:
   return path;
 }
 
-/** Shows a file or folder in Explorer. */
+/** Shows a file or folder in Explorer (or the Finder). */
 export async function reveal(path: string) {
   if (!inTauri) return;
   const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
@@ -481,7 +483,7 @@ export const install = {
   on: <T>(event: string, fn: (payload: T) => void) => listen<T>(event, fn),
 };
 
-/** Starting with Windows (minimised to the tray): the companion's own setting. */
+/** Starting with the computer (minimised to the tray, or the menu bar): the companion's own setting. */
 export const autostart = {
   async get(): Promise<boolean> {
     if (!inTauri) return false;

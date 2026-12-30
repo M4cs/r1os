@@ -6,7 +6,7 @@ import { Icon } from "@r1os/icons";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Character } from "@shell/ui/Character";
-import { type R1Info, link, onPairRequest, useLink, windowDo } from "./link";
+import { type R1Info, link, onMac, onPairRequest, useLink, windowDo } from "./link";
 import { Backdrop } from "./views/Backdrop";
 import { ChatsPanel } from "./views/Chats";
 import { Computer } from "./views/Computer";
@@ -66,7 +66,7 @@ export function App() {
   return (
     <div className="app">
       <Backdrop look={r1.look} />
-      <header className="titlebar" data-tauri-drag-region>
+      <header className={`titlebar ${onMac ? "mac" : ""}`} data-tauri-drag-region>
         <div className="brand" data-tauri-drag-region>
           <span className="brand-dot" />
           r1os
@@ -91,15 +91,19 @@ export function App() {
           </div>
         )}
         <div className="grow" data-tauri-drag-region />
-        <button className="winbtn" onClick={() => windowDo("minimize")} title="minimise">
-          <Icon name="minus" size={16} />
-        </button>
-        <button className="winbtn" onClick={() => windowDo("toggleMaximize")} title="maximise">
-          <Icon name="square" size={14} />
-        </button>
-        <button className="winbtn close" onClick={() => windowDo("close")} title="close (r1os keeps running in the tray)">
-          <Icon name="x" size={16} />
-        </button>
+        {!onMac && (
+          <>
+            <button className="winbtn" onClick={() => windowDo("minimize")} title="minimise">
+              <Icon name="minus" size={16} />
+            </button>
+            <button className="winbtn" onClick={() => windowDo("toggleMaximize")} title="maximise">
+              <Icon name="square" size={14} />
+            </button>
+            <button className="winbtn close" onClick={() => windowDo("close")} title="close (r1os keeps running in the tray)">
+              <Icon name="x" size={16} />
+            </button>
+          </>
+        )}
       </header>
       {chats ? (
         <div className="body chats-body">
@@ -172,27 +176,29 @@ export function App() {
                 <span className="device-sub">scan a code with its camera</span>
               </span>
             </motion.button>
-            <motion.button
-              className={`device add ${installing && !mine && !state?.asking ? "on" : ""}`}
-              onClick={() => {
-                setInstalling(true);
-                setPairing(false);
-                setMine(false);
-                if (state?.pairing) void link.stop();
-              }}
-              whileTap={{ scale: 0.97 }}
-              layout
-              transition={spring}
-            >
-              {installing && !mine && !state?.asking && <motion.div className="fill" layoutId="side-fill" transition={spring} />}
-              <span className="device-icon">
-                <Icon name="usb" weight="bold" size={20} />
-              </span>
-              <span className="device-text">
-                <span className="device-name">install r1os</span>
-                <span className="device-sub">on an r1, over usb</span>
-              </span>
-            </motion.button>
+            {!onMac && (
+              <motion.button
+                className={`device add ${installing && !mine && !state?.asking ? "on" : ""}`}
+                onClick={() => {
+                  setInstalling(true);
+                  setPairing(false);
+                  setMine(false);
+                  if (state?.pairing) void link.stop();
+                }}
+                whileTap={{ scale: 0.97 }}
+                layout
+                transition={spring}
+              >
+                {installing && !mine && !state?.asking && <motion.div className="fill" layoutId="side-fill" transition={spring} />}
+                <span className="device-icon">
+                  <Icon name="usb" weight="bold" size={20} />
+                </span>
+                <span className="device-text">
+                  <span className="device-name">install r1os</span>
+                  <span className="device-sub">on an r1, over usb</span>
+                </span>
+              </motion.button>
+            )}
           </LayoutGroup>
           <div className="grow" />
           {state && (
