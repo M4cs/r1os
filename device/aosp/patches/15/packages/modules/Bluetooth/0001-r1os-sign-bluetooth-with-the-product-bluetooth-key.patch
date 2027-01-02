@@ -1,0 +1,13 @@
+diff --git i/android/app/Android.bp w/android/app/Android.bp
+index db85914..06e6e50 100644
+--- i/android/app/Android.bp
++++ w/android/app/Android.bp
+@@ -227,7 +227,7 @@ android_app {
+         "--custom-package",
+         "com.android.bluetooth",
+     ],
+-    certificate: ":com.android.bluetooth.certificate",
++    certificate: "bluetooth",
+ 
+     jarjar_rules: ":bluetooth-jarjar-rules",
+     privapp_allowlist: ":privapp_allowlist_com.android.bluetooth.xml",
